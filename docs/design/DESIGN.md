@@ -101,7 +101,8 @@ Terms (Popup, Output-only popup, Draft…) are defined in [`CONTEXT.md`](../../C
     permission card or a Replace error (see Pin). Each new Translate
     Selection starts from its own content and never from the last size.
   - ⌘I goes from the Output-only popup to the Popup frame. No transition
-    keeps the other mode's layout. A pinned popup keeps its top-left
+    keeps the other mode's layout. In the Popup, ⌘I hides and shows the
+    Original and never changes the frame. A pinned popup keeps its top-left
     corner through ⌘I and is moved only as far as it takes to fit the screen.
 - The header (preset picker, History, Settings, Pin — no attach button) and the footer (cost, actions)
   are identical in both modes. While pinned, the Pin button is filled in
@@ -125,7 +126,7 @@ Terms (Popup, Output-only popup, Draft…) are defined in [`CONTEXT.md`](../../C
 
 | Component | Rule |
 |---|---|
-| `TranslationColumns` | Airy columns (chosen 2026-11-01): no inner box. **Original** (15pt, `on-surface-variant`) on the leading side, **Translation** (17pt, `on-surface`) on the trailing side, 28pt side margins, 26pt gutter, divided by the `ColumnSeam`. Labels are 11pt semibold uppercase with 0.06em tracking: `faint` for Original, `accent-text` for Translation. Under 720pt wide they stack with a horizontal `ColumnSeam`. |
+| `TranslationColumns` | Airy columns (chosen 2026-11-01): no inner box. **Original** (15pt, `on-surface-variant`) on the leading side, **Translation** (17pt, `on-surface`) on the trailing side, 28pt side margins, 26pt gutter, divided by the `ColumnSeam`. Labels are 11pt semibold uppercase with 0.06em tracking: `faint` for Original, `accent-text` for Translation. Under 720pt wide they stack with a horizontal `ColumnSeam`. With the Original hidden (Hide text ⌘I) the Translation stands alone, centred, at its reading width of at most 660pt. |
 | `ColumnSeam` | The rule between the columns (chosen 2026-11-02): 1pt `hair-2`, fading out at both ends, broken at its midpoint by a 10pt ✦ spark in `accent-text`. While a translation streams the spark hides and the rule fills with `accent-text` from the start, led by a 7pt dot whose glow breathes (1.2 s); a short light runs down the filled part every 1.4 s, and down the whole rule before the first token arrives, so the seam never stands still. The fill follows translation length over source length in characters, eased toward 92% (`0.92 × (1 − e^(−1.6 × ratio))`) so it keeps moving when the translation outgrows its source and never reads as finished. Done, Stop or an error returns it to the neutral rule with the spark. Under Reduce Motion there is no running light, no breathing and no easing: only the fill and the dot. Stacked, it runs left to right. |
 | `FooterAction` | Title + `KeyHint`. Exactly one `.borderedProminent` per state (the primary); secondary actions `.bordered`; "New" is borderless. System button styles only, at `.controlSize(.large)` in the popup footer, `Notice` actions and sheet action rows: macOS 26 and later draw these as capsules (grey fill for secondary, accent fill for primary), macOS 13–15 as classic push buttons. Buttons inside `SettingsRow` stay at the regular size. No custom `ButtonStyle`, no `.glass`/`.glassProminent`, no `.tint`: the accent comes from the AccentColor asset. |
 | `KeyHint` | 10.5pt keycaps in capsules on a faint fill (white at 22% inside the primary button). One keycap per key (`⌘`, `⇧`, `V`), so VoiceOver reads it as part of the button label ("Command Shift V"). |
@@ -146,12 +147,13 @@ Popup states (footer primary in **bold**):
 | State | Sheet | Footer |
 |---|---|---|
 | idle | Original: editor, focused, 17pt placeholder “Type or paste text”, and at the foot of the column one 12pt `faint` tip “Images work too — drop one here, press ⌘⇧V, or choose a file” (one light keycap, no icon; “choose a file” opens the file picker; shown only when the preset reads images); Translation: empty | **Translate ⌘↩** |
-| streaming | Original dimmed and read-only; Translation streams with a caret; the `ColumnSeam` fills | Stop esc (not prominent) |
-| done | both halves; Original editable | New ⌘N · Translate again ⌘↩ · **Copy & Close ⌘C** |
+| streaming | Original dimmed and read-only; Translation streams with a caret; the `ColumnSeam` fills | Hide text ⌘I · Stop esc (not prominent) |
+| done | both halves; Original editable | Hide text ⌘I · New ⌘N · Translate again ⌘↩ · **Copy & Close ⌘C** |
 | error, nothing received | replaced by a `Notice` card | Back to text esc + the card's own actions |
 | secret found | replaced by the Secret check card: shield tile, "<Kind> found", the value masked to its first and last four characters, "Not sent to <Provider>. Turn this check off in Settings › General." | Send anyway ⌘⇧↩ · **Back to text esc**. ⌘↩ and Return do nothing |
 | stopped | the text that arrived before Stop, Translation labelled "stopped"; not saved to History | as done |
-| error, partial received | partial text marked "incomplete" + `Notice` strip | New ⌘N · strip: **Retry ⌘↩** |
+| error, partial received | partial text marked "incomplete" + `Notice` strip | Hide text ⌘I · New ⌘N · strip: **Retry ⌘↩** |
+| Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen, on New and when the popup hides. ⌘⇧V and ⌘⇧O do nothing | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
 | pinned (any state above) | unchanged; header: Pin filled, Close ✕ added | unchanged |
 
 The Output-only popup shows only the Translation half and adds Show text ⌘I.
@@ -186,8 +188,9 @@ the popup for this open. A pinned popup:
 
 - stays when another app comes forward or the user clicks elsewhere;
 - keeps its top-left corner where it was dragged, while it grows and through
-  ⌘I. Any popup is dragged by the empty part of its header; an unpinned one
-  goes back to its usual frame on ⌘I and on the next open;
+  ⌘I. Any popup is dragged by the empty part of its header; an unpinned
+  Output-only popup goes back to its usual frame on ⌘I, and any unpinned
+  popup on the next open;
 - shows a Close button (✕), because Esc may stop a stream or go back to the
   text instead of closing;
 - refuses Translate Selection (see Translate Selection) and is left alone by
