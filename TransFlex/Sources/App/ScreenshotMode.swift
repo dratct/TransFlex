@@ -56,7 +56,7 @@ enum ScreenshotMode {
         let wide = NSSize(width: 832, height: 520)
         let narrow = NSSize(width: 640, height: 520)
 
-        func popup(_ name: String, size: NSSize = wide, input: String = source, cost: String? = nil, pinned: Bool = false, outputOnly: Bool = false, _ state: PopupState) -> Shot {
+        func popup(_ name: String, size: NSSize = wide, input: String = source, cost: String? = nil, pinned: Bool = false, outputOnly: Bool = false, originalHidden: Bool = false, _ state: PopupState) -> Shot {
             Shot(name: name, size: size) {
                 let vm = PopupViewModel(
                     translationService: TranslationService(provider: { _ in throw ProviderError.unknownProvider(id: "screenshots") }, apiKey: { _ in "" }),
@@ -69,6 +69,7 @@ enum ScreenshotMode {
                 vm.state = state
                 vm.costEstimate = cost
                 if pinned { vm.togglePin() }
+                if originalHidden { vm.hideOriginal() }
                 return AnyView(PopupView(viewModel: vm))
             }
         }
@@ -81,6 +82,9 @@ enum ScreenshotMode {
             popup("popup-streaming", .streaming(accumulated: String(result.prefix(40)))),
             popup("popup-done", cost: "96 tokens · $0.0004", .done(result: result)),
             popup("popup-done-narrow", size: narrow, cost: "96 tokens · $0.0004", .done(result: result)),
+            popup("popup-done-min", size: NSSize(width: 520, height: 520), cost: "96 tokens · $0.0004", .done(result: result)),
+            popup("popup-done-original-hidden", cost: "96 tokens · $0.0004", originalHidden: true, .done(result: result)),
+            popup("popup-done-original-hidden-narrow", size: narrow, cost: "96 tokens · $0.0004", originalHidden: true, .done(result: result)),
             popup("popup-pinned", cost: "96 tokens · $0.0004", pinned: true, .done(result: result)),
             popup("popup-stopped", .done(result: String(result.prefix(40)), stopped: true)),
             popup("popup-partial", .error(message: "The connection closed before the translation finished.", partial: String(result.prefix(40)))),

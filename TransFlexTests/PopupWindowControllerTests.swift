@@ -162,6 +162,24 @@ final class PopupWindowControllerTests: XCTestCase {
         XCTAssertFalse(controller.isPinned, "a pin lasts one open")
     }
 
+    func testHidingThePopupEndsHideText() async throws {
+        provider.scriptedEvents = [.textDelta("xin chào"), .stop(reason: .complete)]
+        controller.show()
+        let viewModel = try XCTUnwrap(controller.viewModelForTesting)
+        viewModel.inputText = "hello"
+        viewModel.translate()
+        try await waitUntil({ viewModel.state == .done(result: "xin chào") }, "translation done")
+        viewModel.hideOriginal()
+        XCTAssertTrue(viewModel.isOriginalHidden)
+
+        controller.hide()
+        controller.show()
+
+        XCTAssertEqual(viewModel.inputText, "hello", "the Draft is kept")
+        XCTAssertEqual(viewModel.state, .done(result: "xin chào"))
+        XCTAssertFalse(viewModel.isOriginalHidden, "hiding the Original lasts one open")
+    }
+
     func testToggleWhilePinnedClosesAndUnpins() {
         controller.show()
         controller.togglePin()

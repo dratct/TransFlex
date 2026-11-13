@@ -6,7 +6,12 @@ import OSLog
 final class PopupViewModel: ObservableObject {
     private static let logger = Logger(subsystem: "io.aiaz.transflex", category: "PopupViewModel")
 
-    @Published var state: PopupState = .idle
+    @Published var state: PopupState = .idle {
+        didSet {
+            // Hide text ends with the result it was hiding the Original for.
+            if !hasResultOnScreen { wantsOriginalHidden = false }
+        }
+    }
     @Published var inputText: String = "" {
         didSet {
             guard inputText != oldValue else { return }
@@ -34,6 +39,8 @@ final class PopupViewModel: ObservableObject {
     /// the place it was dragged to. The window controller ends the pin when
     /// the popup hides; nothing in the view model does.
     @Published private(set) var isPinned: Bool = false
+    /// Hide text was chosen for the result now on screen.
+    @Published private(set) var wantsOriginalHidden = false
     /// Natural height of the output content and the height it is given,
     /// reported by the view so the controller can grow the panel to fit.
     @Published private(set) var outputContentHeight: CGFloat = 0
@@ -256,6 +263,7 @@ final class PopupViewModel: ObservableObject {
     /// The Output-only popup's own text never becomes a Draft.
     func popupDidHide() {
         approvedSecretText = nil
+        wantsOriginalHidden = false
         if isStopped(textBeforeImage, presetID: selectedPresetID, sentAnyway: sentAnywayDraft) {
             textBeforeImage = nil
         }
@@ -389,10 +397,10 @@ final class PopupViewModel: ObservableObject {
 
     /// Stop button and Esc while streaming.
     func stop() {
-        guard case .streaming(let received) = state else { return cancelStream() }
-        cancelStream()
-        guard !received.isEmpty else { return }
+        guard case .streaming(let received) = state, !received.isEmpty else { return cancelStream() }
+        // Set before cancelling: the result never leaves the screen, so Hide text holds.
         state = .done(result: received, stopped: true)
+        cancelStream()
         // Usage arrives with the last event, so a stopped run has no cost to show.
         costEstimate = nil
     }
@@ -570,7 +578,32 @@ final class PopupViewModel: ObservableObject {
         openAccessibilitySettingsAction()
     }
 
+    private var hasResultOnScreen: Bool {
+        switch state {
+        case .streaming, .done, .error(_, partial: .some): return true
+        default: return false
+        }
+    }
+
+    /// The Popup draws only its Translation column. A way of looking at the
+    /// Popup: the Draft, History and Copy are what they would be otherwise.
+    var isOriginalHidden: Bool { wantsOriginalHidden && !isOutputOnly && hasResultOnScreen }
+
+    var canHideOriginal: Bool { !isOutputOnly && hasResultOnScreen && !wantsOriginalHidden }
+
+    func hideOriginal() {
+        guard canHideOriginal else { return }
+        wantsOriginalHidden = true
+    }
+
+    /// ⌘I: brings back the Original column, hidden by Hide text or absent in
+    /// the Output-only popup.
     func showInput() {
+        if isOriginalHidden {
+            wantsOriginalHidden = false
+            requestInputFocus()
+            return
+        }
         guard isOutputOnly else { return }
         isOutputOnly = false
         popupSession = nil

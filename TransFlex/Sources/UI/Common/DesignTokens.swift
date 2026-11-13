@@ -45,6 +45,8 @@ enum ColumnLayout {
     static let sideBySideMinWidth: CGFloat = 720
     /// Stacked, the Original takes this share of the height, whatever the state.
     static let stackedOriginalShare: CGFloat = 0.38
+    /// The Translation column's widest, alone in the Popup with the Original hidden.
+    static let readingMaxWidth: CGFloat = 660
 }
 
 enum Motion {

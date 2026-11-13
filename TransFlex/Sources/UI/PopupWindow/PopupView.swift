@@ -67,6 +67,10 @@ struct PopupView: View {
             inputFocused = true
         }
         .onChange(of: viewModel.inputFocusRequest) { _ in focusEditor() }
+        // Hiding the Original takes the editor away: clear the focus.
+        .onChange(of: viewModel.isOriginalHidden) { hidden in
+            if hidden { focusEditor() }
+        }
         .onChange(of: editorIsAvailable) { available in
             // The editor comes back after a stream, a notice card or ⌘I: focus
             // it, or AppKit hands focus to the preset picker (audit D4, D8).
@@ -104,17 +108,19 @@ struct PopupView: View {
     }
 
     private var editorIsAvailable: Bool {
-        showsColumns && !isStreaming && !viewModel.isOutputOnly && viewModel.attachedImage == nil
+        showsColumns && !isStreaming && !viewModel.isOutputOnly && !viewModel.isOriginalHidden
+            && viewModel.attachedImage == nil
     }
 
     private func focusEditor() {
         // Wait for state-driven view swaps before focusing the TextEditor.
         DispatchQueue.main.async {
-            if viewModel.attachedImage == nil {
+            if viewModel.attachedImage == nil, !viewModel.isOriginalHidden {
                 inputFocused = true
             } else {
-                // No editor behind an image preview: AppKit would otherwise
-                // focus the preset picker, which then swallows ⌘⏎.
+                // No editor behind an image preview or with the Original
+                // hidden: AppKit would otherwise focus the preset picker,
+                // which then swallows ⌘⏎.
                 NSApp.keyWindow?.makeFirstResponder(nil)
             }
         }
@@ -235,20 +241,29 @@ struct PopupView: View {
                     // Fixed, whole-point column widths: a share decided by the
                     // content would move the seam by a point between states.
                     let column = ((geo.size.width - 2 * ColumnLayout.sideMargin - ColumnLayout.gutter) / 2).rounded(.down)
+                    let hidden = viewModel.isOriginalHidden
+                    // One Translation column in both layouts, so Hide text
+                    // keeps its scroll position.
                     HStack(spacing: 0) {
-                        originalColumn
-                            .frame(width: column)
-                        ColumnSeam(direction: .vertical, fill: seamFill)
-                            .padding(.horizontal, ColumnLayout.gutter / 2)
+                        if !hidden {
+                            originalColumn
+                                .frame(width: column)
+                            ColumnSeam(direction: .vertical, fill: seamFill)
+                                .padding(.horizontal, ColumnLayout.gutter / 2)
+                        }
                         PopupOutputSection(viewModel: viewModel)
-                            .frame(width: column)
+                            .frame(width: hidden ? nil : column)
+                            .frame(maxWidth: hidden ? ColumnLayout.readingMaxWidth : nil)
                     }
+                    .frame(maxWidth: .infinity)
                 } else {
                     VStack(spacing: 0) {
-                        originalColumn
-                            .frame(height: geo.size.height * ColumnLayout.stackedOriginalShare)
-                        ColumnSeam(direction: .horizontal, fill: seamFill)
-                            .padding(.vertical, ColumnLayout.gutter / 2)
+                        if !viewModel.isOriginalHidden {
+                            originalColumn
+                                .frame(height: geo.size.height * ColumnLayout.stackedOriginalShare)
+                            ColumnSeam(direction: .horizontal, fill: seamFill)
+                                .padding(.vertical, ColumnLayout.gutter / 2)
+                        }
                         PopupOutputSection(viewModel: viewModel)
                     }
                 }
@@ -365,8 +380,13 @@ struct PopupView: View {
         HStack(spacing: Spacing.m) {
             footerMeta
             Spacer()
-            ForEach(PopupFooter.items(for: viewModel.state, isOutputOnly: viewModel.isOutputOnly, isWide: isWide),
-                    id: \.action) { footerButton($0) }
+            ForEach(
+                PopupFooter.items(
+                    for: viewModel.state, isOutputOnly: viewModel.isOutputOnly,
+                    isOriginalHidden: viewModel.isOriginalHidden, isWide: isWide
+                ),
+                id: \.action
+            ) { footerButton($0) }
         }
     }
 
@@ -400,7 +420,7 @@ struct PopupView: View {
     /// focus; stacked, Translate again keeps ⌘↩ that way without a button.
     private func shortcut(for action: PopupFooter.Action) -> KeyboardShortcut? {
         switch action {
-        case .showText: return KeyboardShortcut("i", modifiers: .command)
+        case .showText, .hideText: return KeyboardShortcut("i", modifiers: .command)
         case .translate, .retry, .openSystemSettings, .done:
             return KeyboardShortcut(.return, modifiers: .command)
         case .new: return KeyboardShortcut("n", modifiers: .command)
@@ -412,6 +432,7 @@ struct PopupView: View {
     private func perform(_ action: PopupFooter.Action) {
         switch action {
         case .showText: viewModel.showInput()
+        case .hideText: viewModel.hideOriginal()
         case .translate, .translateAgain, .retry: viewModel.translate()
         case .stop: viewModel.stop()
         case .new: viewModel.startNewTranslation()
@@ -427,7 +448,8 @@ struct PopupView: View {
     @ViewBuilder
     private var hiddenShortcuts: some View {
         ZStack {
-            if !viewModel.isOutputOnly {
+            // Attaching an image needs the Original column, which shows it.
+            if !viewModel.isOutputOnly, !viewModel.isOriginalHidden {
                 hiddenButton { viewModel.pasteImageAndTranslate() }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
                 hiddenButton { viewModel.chooseImageFile() }
