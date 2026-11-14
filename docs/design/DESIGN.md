@@ -148,12 +148,12 @@ Popup states (footer primary in **bold**):
 |---|---|---|
 | idle | Original: editor, focused, 17pt placeholder “Type or paste text”, and at the foot of the column one 12pt `faint` tip “Images work too — drop one here, press ⌘⇧V, or choose a file” (one light keycap, no icon; “choose a file” opens the file picker; shown only when the preset reads images); Translation: empty | **Translate ⌘↩** |
 | streaming | Original dimmed and read-only; Translation streams with a caret; the `ColumnSeam` fills | Hide text ⌘I · Stop esc (not prominent) |
-| done | both halves; Original editable | Hide text ⌘I (not when the translation is empty) · New ⌘N · Translate again ⌘↩ · **Copy & Close ⌘C** |
-| error, nothing received | replaced by a `Notice` card | Back to text esc + the card's own actions |
+| done | both halves; Original editable | Hide text ⌘I · New ⌘N · Translate again ⌘↩ · **Copy & Close ⌘C** |
+| error, nothing received (a translation that ends with no text included: "The provider returned an empty translation.") | replaced by a `Notice` card | Back to text esc + the card's own actions |
 | secret found | replaced by the Secret check card: shield tile, "<Kind> found", the value masked to its first and last four characters, "Not sent to <Provider>. Turn this check off in Settings › General." | Send anyway ⌘⇧↩ · **Back to text esc**. ⌘↩ and Return do nothing |
 | stopped | the text that arrived before Stop, Translation labelled "stopped"; not saved to History | as done |
 | error, partial received | partial text marked "incomplete" + `Notice` strip | Hide text ⌘I · New ⌘N · strip: **Retry ⌘↩** |
-| Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen (a translation that ends with no text included), on New, when the popup hides, on ⌘⇧V or ⌘⇧O (the image or its message shows in the Original) and on a preset's Open shortcut | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
+| Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen on New, when the popup hides, on ⌘⇧V or ⌘⇧O (the image or its message shows in the Original) and on a preset's Open shortcut | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
 | pinned (any state above) | unchanged; header: Pin filled, Close ✕ added | unchanged |
 
 The Output-only popup shows only the Translation half and adds Show text ⌘I.

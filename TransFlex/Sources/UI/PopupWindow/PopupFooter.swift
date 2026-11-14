@@ -59,13 +59,12 @@ enum PopupFooter {
             return showText + [Item(action: .translate, prominence: .primary)]
         case .streaming:
             return (isOutputOnly ? showText : toggleText) + [Item(action: .stop, prominence: .secondary)]
-        case .done(let result, _):
+        case .done:
             if isOutputOnly {
                 return showText + [Item(action: .copyAndClose, prominence: .primary)]
             }
             let again: [Item] = isWide ? [Item(action: .translateAgain, prominence: .secondary)] : []
-            // An empty result leaves nothing to read with the Original hidden.
-            return (result.isEmpty ? [] : toggleText) + [Item(action: .new, prominence: .plain)] + again
+            return toggleText + [Item(action: .new, prominence: .plain)] + again
                 + [Item(action: .copyAndClose, prominence: .primary)]
         case .error(_, .some):
             return isOutputOnly ? showText : toggleText + [Item(action: .new, prominence: .plain)]

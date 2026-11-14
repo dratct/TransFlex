@@ -93,25 +93,13 @@ final class PopupViewModelHideOriginalTests: XCTestCase {
         XCTAssertFalse(vm.isOriginalHidden, "an error with nothing translated")
     }
 
-    func testAnEmptyFinishedTranslationHasNothingToHide() async throws {
-        provider.scriptedEvents = [.stop(reason: .complete)]
-        let vm = makeViewModel()
-        vm.inputText = "Hello"
-        vm.translate()
-        try await waitUntil({ vm.state == .done(result: "") }, "empty translation done")
-
-        XCTAssertFalse(vm.canHideOriginal)
-        vm.hideOriginal()
-        XCTAssertFalse(vm.isOriginalHidden)
-    }
-
     func testAStreamHiddenWhileWaitingShowsTheOriginalWhenItEndsEmpty() {
         let vm = makeViewModel()
         vm.state = .streaming(accumulated: "")
         vm.hideOriginal()
         XCTAssertTrue(vm.isOriginalHidden, "hidden while waiting, so a retranslate stays hidden")
 
-        vm.state = .done(result: "")
+        vm.state = .error(message: "The provider returned an empty translation.", partial: nil)
 
         XCTAssertFalse(vm.isOriginalHidden, "nothing to read: the Original is all there is")
     }

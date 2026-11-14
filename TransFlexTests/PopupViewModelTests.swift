@@ -493,6 +493,19 @@ final class PopupViewModelQuickModeTests: XCTestCase {
         XCTAssertEqual(try history.allEntries().count, 0, "History keeps only finished translations")
     }
 
+    func testATranslationWithNoTextIsNotRecorded() async throws {
+        let history = try HistoryStore(inMemory: true)
+        provider.scriptedEvents = [.stop(reason: .complete)]
+        let vm = makeViewModel()
+        vm.historyStore = history
+        vm.inputText = "Hello"
+        vm.translate()
+        try await waitUntil({ vm.state == .error(message: "The provider returned an empty translation.", partial: nil) })
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(try history.allEntries().count, 0)
+    }
+
     // MARK: Switching preset (CONTEXT.md: the last result stays until ⌘↩)
 
     func testSwitchPresetKeepsResultAndCost() throws {
@@ -598,8 +611,10 @@ final class PopupViewModelQuickModeTests: XCTestCase {
 
     // MARK: Copy result automatically
 
-    private func translateToDone(autoCopy: Bool?) async throws -> NSPasteboard {
-        provider.scriptedEvents = [.textDelta("Bonjour"), .stop(reason: .complete)]
+    private func translateToDone(
+        autoCopy: Bool?, replying reply: String = "Bonjour", endingAs end: PopupState = .done(result: "Bonjour")
+    ) async throws -> NSPasteboard {
+        provider.scriptedEvents = (reply.isEmpty ? [] : [.textDelta(reply)]) + [.stop(reason: .complete)]
         let board = NSPasteboard(name: .init("PopupVMAutoCopy-\(UUID().uuidString)"))
         board.clearContents()
         board.setString("user clipboard", forType: .string)
@@ -616,9 +631,19 @@ final class PopupViewModelQuickModeTests: XCTestCase {
         )
         vm.inputText = "Hello"
         vm.translate()
-        try await waitUntil({ vm.state == .done(result: "Bonjour") })
-        XCTAssertEqual(vm.state, .done(result: "Bonjour"))
+        try await waitUntil({ vm.state == end })
+        XCTAssertEqual(vm.state, end)
         return board
+    }
+
+    /// A provider can end a stream without a word; that is a failure to
+    /// retry, and it must not wipe the clipboard.
+    func testATranslationWithNoTextIsAnErrorAndLeavesTheClipboard() async throws {
+        let empty = PopupState.error(message: "The provider returned an empty translation.", partial: nil)
+        for reply in ["", " \n"] {
+            let board = try await translateToDone(autoCopy: true, replying: reply, endingAs: empty)
+            XCTAssertEqual(board.string(forType: .string), "user clipboard", "reply \(reply.debugDescription)")
+        }
     }
 
     func testFinishedTranslationLeavesClipboardWhenAutoCopyOff() async throws {

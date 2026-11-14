@@ -357,6 +357,11 @@ final class PopupViewModel: ObservableObject {
                     }
                 }
                 guard self.translationSequence == sequence else { return }
+                if accumulated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    // Nothing to read, copy or keep in History: a failure to retry.
+                    accumulated = ""
+                    throw EmptyTranslation()
+                }
                 self.state = .done(result: accumulated)
                 self.announcer.announce("Translation ready")
                 self.updateCost(model: preset.modelID, input: inputTokens, output: outputTokens, hadImage: imageInput != nil)
@@ -585,9 +590,7 @@ final class PopupViewModel: ObservableObject {
 
     private var hasResultOnScreen: Bool {
         switch state {
-        case .streaming, .error(_, partial: .some): return true
-        // A translation that ended with no text leaves nothing to read.
-        case .done(let result, _): return !result.isEmpty
+        case .streaming, .done, .error(_, partial: .some): return true
         default: return false
         }
     }
@@ -750,6 +753,11 @@ final class PopupViewModel: ObservableObject {
 }
 
 /// The scroll view a height measurement comes from.
+/// The stream ended without a word of translation.
+struct EmptyTranslation: LocalizedError {
+    var errorDescription: String? { "The provider returned an empty translation." }
+}
+
 enum OutputMeasureSource {
     case translationColumn
     case permissionCard
