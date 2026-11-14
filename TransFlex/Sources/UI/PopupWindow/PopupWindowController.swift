@@ -165,6 +165,8 @@ public final class PopupWindowController {
         guard panel.isVisible else { return show() }
         // Only a pinned popup is visible without the keyboard.
         panel.makeKey()
+        // The shortcut asks for a place to type.
+        if viewModel?.isOriginalHidden == true { viewModel?.showInput() }
         if viewModel?.isOutputOnly == true {
             // No editor to focus: AppKit would ring the preset picker.
             panel.makeFirstResponder(nil)

@@ -434,6 +434,21 @@ final class PopupWindowControllerTests: XCTestCase {
         XCTAssertEqual(controller.viewModelForTesting?.inputText, "draft")
     }
 
+    /// The Open shortcut asks for the keyboard to type: with the Original
+    /// hidden there would be nowhere to type.
+    func testPresetShortcutShowsTheOriginalOfAPinnedPopup() throws {
+        _ = showPinnedPopup()
+        let vm = try XCTUnwrap(controller.viewModelForTesting)
+        vm.state = .done(result: "Xin chào")
+        vm.hideOriginal()
+        XCTAssertTrue(vm.isOriginalHidden)
+
+        controller.openForPreset(id: preset.id)
+
+        XCTAssertFalse(vm.isOriginalHidden)
+        XCTAssertEqual(vm.state, .done(result: "Xin chào"))
+    }
+
     func testPresetShortcutOpensAHiddenPopup() {
         controller.openForPreset(id: preset.id)
 

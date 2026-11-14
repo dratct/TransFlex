@@ -144,12 +144,16 @@ final class PopupViewModel: ObservableObject {
         textBeforeImage = nil
     }
 
+    /// The open panel of ⌘⇧O; tests replace it.
+    var imageFilePicker: @MainActor () async -> ImageFilePicker.Picked? = { await ImageFilePicker.choose() }
+
     /// Opens NSOpenPanel asynchronously and attaches the picked image. The
     /// file-size byte count returned by the picker feeds into the 20 MB
     /// guard before any encode work happens.
     func chooseImageFile() {
+        showOriginalToAttach()
         Task { @MainActor in
-            guard let picked = await ImageFilePicker.choose() else { return }
+            guard let picked = await imageFilePicker() else { return }
             if let errorMessage = picked.errorMessage {
                 attachError = errorMessage
                 return
@@ -161,6 +165,7 @@ final class PopupViewModel: ObservableObject {
 
     /// ⌘⇧V: attach the clipboard image and translate it at once.
     func pasteImageAndTranslate() {
+        showOriginalToAttach()
         guard pasteImageFromClipboard() else { return }
         translate()
     }
@@ -580,7 +585,9 @@ final class PopupViewModel: ObservableObject {
 
     private var hasResultOnScreen: Bool {
         switch state {
-        case .streaming, .done, .error(_, partial: .some): return true
+        case .streaming, .error(_, partial: .some): return true
+        // A translation that ended with no text leaves nothing to read.
+        case .done(let result, _): return !result.isEmpty
         default: return false
         }
     }
@@ -590,6 +597,12 @@ final class PopupViewModel: ObservableObject {
     var isOriginalHidden: Bool { wantsOriginalHidden && !isOutputOnly && hasResultOnScreen }
 
     var canHideOriginal: Bool { !isOutputOnly && hasResultOnScreen && !wantsOriginalHidden }
+
+    /// ⌘⇧V and ⌘⇧O: the image, and a message when there is none, show in
+    /// the Original column.
+    func showOriginalToAttach() {
+        wantsOriginalHidden = false
+    }
 
     func hideOriginal() {
         guard canHideOriginal else { return }

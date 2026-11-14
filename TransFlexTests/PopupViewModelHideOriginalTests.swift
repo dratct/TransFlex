@@ -93,6 +93,52 @@ final class PopupViewModelHideOriginalTests: XCTestCase {
         XCTAssertFalse(vm.isOriginalHidden, "an error with nothing translated")
     }
 
+    func testAnEmptyFinishedTranslationHasNothingToHide() async throws {
+        provider.scriptedEvents = [.stop(reason: .complete)]
+        let vm = makeViewModel()
+        vm.inputText = "Hello"
+        vm.translate()
+        try await waitUntil({ vm.state == .done(result: "") }, "empty translation done")
+
+        XCTAssertFalse(vm.canHideOriginal)
+        vm.hideOriginal()
+        XCTAssertFalse(vm.isOriginalHidden)
+    }
+
+    func testAStreamHiddenWhileWaitingShowsTheOriginalWhenItEndsEmpty() {
+        let vm = makeViewModel()
+        vm.state = .streaming(accumulated: "")
+        vm.hideOriginal()
+        XCTAssertTrue(vm.isOriginalHidden, "hidden while waiting, so a retranslate stays hidden")
+
+        vm.state = .done(result: "")
+
+        XCTAssertFalse(vm.isOriginalHidden, "nothing to read: the Original is all there is")
+    }
+
+    func testAttachingAnImageShowsTheOriginal() async throws {
+        let vm = try await doneViewModel()
+        vm.hideOriginal()
+
+        vm.pasteImageAndTranslate()
+
+        XCTAssertFalse(vm.isOriginalHidden, "the attach message and the image show in the Original")
+        XCTAssertEqual(vm.attachError, "Clipboard does not contain an image.")
+        XCTAssertEqual(vm.state, .done(result: "Xin chào"))
+    }
+
+    func testChoosingAnImageFileShowsTheOriginal() async throws {
+        let vm = try await doneViewModel()
+        vm.hideOriginal()
+        vm.imageFilePicker = { ImageFilePicker.Picked(image: nil, fileSizeBytes: 0, errorMessage: "Not an image.") }
+
+        vm.chooseImageFile()
+
+        XCTAssertFalse(vm.isOriginalHidden, "before the panel answers")
+        try await waitUntil({ vm.attachError == "Not an image." }, "the picker's message")
+        XCTAssertEqual(vm.state, .done(result: "Xin chào"))
+    }
+
     func testHidesWithAPartialResult() {
         let vm = makeViewModel()
         vm.state = .error(message: "x", partial: "Xin")

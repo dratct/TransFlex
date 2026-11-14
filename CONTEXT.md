@@ -123,7 +123,8 @@ _Avoid_: ignore, bypass, allow.
   with a partial result), Hide text ⌘I hides the Original column and Show
   text ⌘I brings it back. Hiding is only a way of looking at the Popup: it
   lasts until the result leaves the screen, the popup hides or New, and it
-  changes nothing in the Draft, History or what Copy copies. While hidden,
-  an image cannot be attached.
+  changes nothing in the Draft, History or what Copy copies. Attaching an
+  image, or a preset's Open shortcut, shows the Original again. A
+  translation that ended with no text has nothing to hide the Original for.
 - Settings and History are ordinary windows: they stay open when the user
   switches to another app, until the user closes them.

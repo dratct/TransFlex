@@ -121,7 +121,9 @@ struct PopupView: View {
                 // No editor behind an image preview or with the Original
                 // hidden: AppKit would otherwise focus the preset picker,
                 // which then swallows ⌘⏎.
-                NSApp.keyWindow?.makeFirstResponder(nil)
+                // Only the popup's own window: a pinned popup can change
+                // while Settings or History holds the keyboard.
+                (NSApp.keyWindow as? PopupPanel)?.makeFirstResponder(nil)
             }
         }
     }
@@ -450,8 +452,7 @@ struct PopupView: View {
     @ViewBuilder
     private var hiddenShortcuts: some View {
         ZStack {
-            // Attaching an image needs the Original column, which shows it.
-            if !viewModel.isOutputOnly, !viewModel.isOriginalHidden {
+            if !viewModel.isOutputOnly {
                 hiddenButton { viewModel.pasteImageAndTranslate() }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
                 hiddenButton { viewModel.chooseImageFile() }

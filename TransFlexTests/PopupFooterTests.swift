@@ -93,6 +93,11 @@ final class PopupFooterTests: XCTestCase {
             XCTAssertFalse(actions(state).contains(.hideText), "\(state)")
             XCTAssertFalse(actions(state).contains(.showText), "\(state)")
         }
+        XCTAssertFalse(actions(.done(result: "")).contains(.hideText), "an empty result has nothing to read")
+        XCTAssertEqual(
+            actions(.done(result: "")), Array(actions(.done(result: "a")).dropFirst()),
+            "an empty result keeps every other button"
+        )
         XCTAssertEqual(PopupFooter.Action.hideText.title, "Hide text")
         XCTAssertEqual(PopupFooter.Action.hideText.keys, ["⌘", "I"])
         XCTAssertEqual(
