@@ -92,7 +92,7 @@ final class PopupPanel: NSPanel {
     /// field, so a pinned popup with nothing to type into ignored ⌘I and ⌘C.
     /// Dragging the popup aside leaves the keyboard with the other app.
     func willPress(at locationInWindow: NSPoint) {
-        guard !isKeyWindow, let content = contentView else { return }
+        guard let content = contentView else { return }
         let hit = content.hitTest(content.superview?.convert(locationInWindow, from: nil) ?? locationInWindow)
         if !(hit is WindowDragView) { makeKey() }
     }
