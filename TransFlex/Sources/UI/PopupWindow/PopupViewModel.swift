@@ -633,6 +633,8 @@ final class PopupViewModel: ObservableObject {
     /// it never shows what the shortcut produced. `keepingDraft` comes from
     /// Keep last translation, timed from the Popup's own last hide.
     func openPopup(keepingDraft: Bool) {
+        // The popup may still be on screen: Welcome's last button, Translate again in History.
+        wantsOriginalHidden = false
         if isOutputOnly {
             let session = popupSession
             reset()
@@ -752,12 +754,12 @@ final class PopupViewModel: ObservableObject {
 
 }
 
-/// The scroll view a height measurement comes from.
 /// The stream ended without a word of translation.
 struct EmptyTranslation: LocalizedError {
     var errorDescription: String? { "The provider returned an empty translation." }
 }
 
+/// The scroll view a height measurement comes from.
 enum OutputMeasureSource {
     case translationColumn
     case permissionCard

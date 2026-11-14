@@ -123,8 +123,9 @@ _Avoid_: ignore, bypass, allow.
 - While a result is on screen in the Popup (streaming, done, or an error
   with a partial result), Hide text ⌘I hides the Original column and Show
   text ⌘I brings it back. Hiding is only a way of looking at the Popup: it
-  lasts until the result leaves the screen, the popup hides or New, and it
-  changes nothing in the Draft, History or what Copy copies. Attaching an
+  lasts until the result leaves the screen, the popup hides or is opened
+  afresh, or New, and it changes nothing in the Draft, History or what Copy
+  copies. Attaching an
   image, or a preset's Open shortcut, shows the Original again.
 - A translation that ends with no text is a failure, shown like any other
   with Retry: it is not copied, and not saved to History.

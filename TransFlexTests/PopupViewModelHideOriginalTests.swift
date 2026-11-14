@@ -93,15 +93,29 @@ final class PopupViewModelHideOriginalTests: XCTestCase {
         XCTAssertFalse(vm.isOriginalHidden, "an error with nothing translated")
     }
 
-    func testAStreamHiddenWhileWaitingShowsTheOriginalWhenItEndsEmpty() {
-        let vm = makeViewModel()
-        vm.state = .streaming(accumulated: "")
+    func testATranslationHiddenThenRunAgainShowsTheOriginalWhenItEndsEmpty() async throws {
+        let vm = try await doneViewModel()
         vm.hideOriginal()
-        XCTAssertTrue(vm.isOriginalHidden, "hidden while waiting, so a retranslate stays hidden")
+        provider.scriptedEvents = [.stop(reason: .complete)]
 
-        vm.state = .error(message: "The provider returned an empty translation.", partial: nil)
-
+        vm.translate()
+        try await waitUntil({ if case .error = vm.state { return true } else { return false } }, "empty translation")
         XCTAssertFalse(vm.isOriginalHidden, "nothing to read: the Original is all there is")
+
+        provider.scriptedEvents = [.textDelta("Xin chào"), .stop(reason: .complete)]
+        vm.translate()
+        try await waitUntil({ vm.state == .done(result: "Xin chào") }, "translation done")
+        XCTAssertFalse(vm.isOriginalHidden, "the failure ended the hiding")
+    }
+
+    func testOpeningThePopupAfreshShowsTheOriginal() async throws {
+        let vm = try await doneViewModel()
+        vm.hideOriginal()
+
+        vm.openPopup(keepingDraft: true)
+
+        XCTAssertEqual(vm.state, .done(result: "Xin chào"))
+        XCTAssertFalse(vm.isOriginalHidden)
     }
 
     func testAttachingAnImageShowsTheOriginal() async throws {

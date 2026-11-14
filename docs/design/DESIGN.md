@@ -153,7 +153,7 @@ Popup states (footer primary in **bold**):
 | secret found | replaced by the Secret check card: shield tile, "<Kind> found", the value masked to its first and last four characters, "Not sent to <Provider>. Turn this check off in Settings › General." | Send anyway ⌘⇧↩ · **Back to text esc**. ⌘↩ and Return do nothing |
 | stopped | the text that arrived before Stop, Translation labelled "stopped"; not saved to History | as done |
 | error, partial received | partial text marked "incomplete" + `Notice` strip | Hide text ⌘I · New ⌘N · strip: **Retry ⌘↩** |
-| Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen on New, when the popup hides, on ⌘⇧V or ⌘⇧O (the image or its message shows in the Original) and on a preset's Open shortcut | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
+| Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen, on New, when the popup hides or is opened afresh, on ⌘⇧V or ⌘⇧O (the image or its message shows in the Original) and on a preset's Open shortcut | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
 | pinned (any state above) | unchanged; header: Pin filled, Close ✕ added | unchanged |
 
 The Output-only popup shows only the Translation half and adds Show text ⌘I.
@@ -222,7 +222,8 @@ header buttons read "History", "Settings", "Pin" or "Unpin", and "Close".
 A failure the user can fix where they are goes to a banner window near the
 top of the pointer's screen: "Nothing selected" (no Retry), "You're offline",
 "Couldn't reach <Provider>", "<Provider> refused the request" with its reason,
-"<Provider> is having trouble". It hides itself 4 s after it shows unless the
+"<Provider> is having trouble", and "Couldn't translate" for anything else,
+an empty translation included. It hides itself 4 s after it shows unless the
 pointer rests on it, and never holds Esc, so Esc stays with the app in front.
 A failure that needs the popup — the Accessibility permission, a rejected key,
 a broken preset — opens the popup with its card instead. So does a selection
