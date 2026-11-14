@@ -265,7 +265,9 @@ struct PopupView: View {
                                 .padding(.vertical, ColumnLayout.gutter / 2)
                         }
                         PopupOutputSection(viewModel: viewModel)
+                            .frame(maxWidth: viewModel.isOriginalHidden ? ColumnLayout.readingMaxWidth : .infinity)
                     }
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(.horizontal, ColumnLayout.sideMargin)
