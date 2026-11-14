@@ -25,6 +25,7 @@ and pastes the result over it; the popup appears only on failure.
 
 **Pin** — a state of the popup for one open: it stays when another app comes
 forward and keeps the place it was dragged to. Set with the Pin button or ⌘P.
+A click on it gives it the keyboard; dragging it does not.
 _Avoid_: sticky, always on top, lock.
 
 **Draft** — what the user typed or attached in the Popup and has not cleared.

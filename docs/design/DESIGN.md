@@ -201,7 +201,9 @@ the popup for this open. A pinned popup:
   text arrives, instead of the banner window;
 - is not given the keyboard when Settings or History closes: the app behind
   keeps it. A preset's Open shortcut selects that preset in the pinned popup
-  and gives it the keyboard.
+  and gives it the keyboard. So does a click anywhere on the popup except
+  the drag area of its header: dragging it aside leaves the keyboard with
+  the other app.
 
 Pin again, ⌘P, or anything that hides the popup (✕, Esc, Copy & Close, ⌘Y,
 the Open Popup shortcut) ends the pin. So does anything that opens the Popup

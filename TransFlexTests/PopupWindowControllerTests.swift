@@ -237,6 +237,30 @@ final class PopupWindowControllerTests: XCTestCase {
         XCTAssertTrue(WindowDragView().acceptsFirstMouse(for: nil))
     }
 
+    /// A pinned popup rarely holds the keyboard, and with the Original
+    /// hidden it has no text field whose click would bring it.
+    func testAPressOnThePinnedPopupAsksForTheKeyboard() async throws {
+        let frame = showPinnedPopup()
+        let asked = controller.panelKeyRequests
+
+        controller.pressPanel(atTopLeftOffset: NSPoint(x: frame.width * 0.5, y: frame.height - 12))
+
+        XCTAssertEqual(controller.panelKeyRequests, asked + 1)
+    }
+
+    /// Dragging the popup aside must not take the keyboard from the app
+    /// the user is typing in.
+    func testAPressOnTheDragAreaLeavesTheKeyboardAlone() async throws {
+        let frame = showPinnedPopup()
+        let header = NSPoint(x: frame.width * 0.5, y: 22)
+        try await waitUntil({ self.controller.hitView(atTopLeftOffset: header) is WindowDragView }, "drag area")
+        let asked = controller.panelKeyRequests
+
+        controller.pressPanel(atTopLeftOffset: header)
+
+        XCTAssertEqual(controller.panelKeyRequests, asked)
+    }
+
     /// The user pinned the popup to work in another app: Settings closing
     /// must not hand the popup a keyboard it did not have.
     func testSettingsCloseDoesNotAskTheKeyboardForAPinnedPopup() async throws {
