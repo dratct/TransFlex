@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The History search box. An AppKit search field because macOS 13 SwiftUI has
-/// no way to see ↓ in a text field (`onKeyPress` is macOS 14+), and ↓ is how
+/// The History search box. An AppKit search field, chosen when the app ran on
+/// macOS 13 and SwiftUI had no `onKeyPress` to see ↓ in a text field; ↓ is how
 /// the keyboard leaves the search for the list.
 struct HistorySearchField: NSViewRepresentable {
     @Binding var query: String
