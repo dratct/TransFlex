@@ -3,7 +3,7 @@ title: Cài đặt
 description: Tải TransFlex, đưa vào Applications, và giữ cho app luôn mới.
 ---
 
-TransFlex cần macOS 13 trở lên. Một bản tải chạy được trên cả Mac chip Apple lẫn Intel.
+TransFlex cần macOS 14 trở lên. Một bản tải chạy được trên cả Mac chip Apple lẫn Intel.
 
 ## Tải về và mở
 

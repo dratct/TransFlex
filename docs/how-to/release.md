@@ -115,7 +115,7 @@ make test
 make release
 scripts/verify-release-app.sh \
   --app DerivedData/Build/Products/Release/TransFlex.app \
-  --expected-min-macos 13.0
+  --expected-min-macos 14.0
 ```
 
 Confirm the latest CI run on `main` is green. Then create and push the approved
@@ -138,7 +138,7 @@ GitHub Release. A prerelease tag such as `v0.2.0-alpha.1` creates a prerelease.
 
 The `Release` GitHub Actions workflow checks out the tag, runs tests, builds
 `DerivedData/Build/Products/Release/TransFlex.app`, verifies macOS minimum
-`13.0`, verifies `arm64` and `x86_64`, packages the app, writes a checksum,
+`14.0`, verifies `arm64` and `x86_64`, packages the app, writes a checksum,
 uploads a 7-day workflow artifact, and creates or updates the GitHub Release.
 
 Asset names:
@@ -152,7 +152,7 @@ TransFlex-macos.zip
 
 Release notes must state:
 
-- Requires macOS 13 Ventura or later.
+- Requires macOS 14 Sonoma or later.
 - Universal app for Intel and Apple Silicon.
 - Signed with Developer ID and notarized by Apple.
 
@@ -186,7 +186,7 @@ After the workflow finishes, review the GitHub Release before announcing it:
 1. Confirm the release tag matches the approved proposal.
 2. Confirm the asset name includes `macos-universal-signed-notarized`.
 3. Confirm the `.sha256` asset is present.
-4. Confirm release notes state macOS 13 Ventura or later.
+4. Confirm release notes state macOS 14 Sonoma or later.
 5. Confirm release notes state Intel and Apple Silicon support.
 6. Confirm release notes state the artifact is signed and notarized.
 7. Download the zip and checksum from the GitHub Release.

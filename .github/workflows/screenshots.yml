@@ -2,7 +2,7 @@ name: Screenshots
 
 # Renders every screen × state (app launch argument `--screenshots`) on the
 # macOS versions nobody on the team runs, and keeps the PNGs as artifacts.
-# macOS 13 and 14 have no GitHub-hosted runner, so they stay unchecked.
+# macOS 14 has no GitHub-hosted runner, so it stays unchecked.
 
 on:
   pull_request:

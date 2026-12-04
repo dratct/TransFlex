@@ -31,6 +31,6 @@ The earlier cross-platform version is discontinued, and there is no Windows or L
 
 ## Get it
 
-[Download TransFlex for Mac](https://github.com/dratct/TransFlex/releases/latest/download/TransFlex-macos.zip). It needs macOS 13 or later and runs on Apple silicon and Intel.
+[Download TransFlex for Mac](https://github.com/dratct/TransFlex/releases/latest/download/TransFlex-macos.zip). It needs macOS 14 or later and runs on Apple silicon and Intel.
 
 If it saves you time, you can [support its development](/support/).

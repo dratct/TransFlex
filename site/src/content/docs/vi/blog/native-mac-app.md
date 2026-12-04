@@ -31,6 +31,6 @@ Bản đa nền tảng trước đây đã ngừng phát triển, và app mới 
 
 ## Tải về
 
-[Tải TransFlex cho Mac](https://github.com/dratct/TransFlex/releases/latest/download/TransFlex-macos.zip). Cần macOS 13 trở lên, chạy trên chip Apple và Intel.
+[Tải TransFlex cho Mac](https://github.com/dratct/TransFlex/releases/latest/download/TransFlex-macos.zip). Cần macOS 14 trở lên, chạy trên chip Apple và Intel.
 
 Nếu app giúp bạn tiết kiệm thời gian, bạn có thể [ủng hộ việc phát triển](/vi/support/).

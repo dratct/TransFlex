@@ -11,7 +11,7 @@ translation streams in right there. Your API keys stay in your Keychain.
 
 [![Latest release](https://img.shields.io/github/v/release/dratct/TransFlex?label=release)](https://github.com/dratct/TransFlex/releases/latest)
 [![CI](https://github.com/dratct/TransFlex/actions/workflows/ci.yml/badge.svg)](https://github.com/dratct/TransFlex/actions/workflows/ci.yml)
-[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)](#install)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [**Download**](https://github.com/dratct/TransFlex/releases/latest) ·
@@ -50,7 +50,7 @@ translation streams in right there. Your API keys stay in your Keychain.
 2. Unzip it and move `TransFlex.app` to `/Applications`.
 3. Open it. TransFlex lives in the menu bar and has no Dock icon.
 
-TransFlex needs macOS 13 Ventura or later and runs on Apple Silicon and Intel.
+TransFlex needs macOS 14 Sonoma or later and runs on Apple Silicon and Intel.
 Releases are signed with a Developer ID and notarized by Apple. The app
 updates itself through [Sparkle](https://sparkle-project.org/).
 

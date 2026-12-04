@@ -38,7 +38,7 @@ shortcut flow. Drive the running app with `cua-driver`, following
 ## Dev build and Release build
 
 TransFlexDev is built by this Mac's Xcode; the released TransFlex by the
-workflow's runner. A change that calls an API newer than macOS 13, adds
+workflow's runner. A change that calls an API newer than macOS 14, adds
 `#if` or `#available`, or touches build settings, entitlements or a runner
 is checked in both, following `.claude/skills/build-parity/SKILL.md`. Never
 gate app code on `#if compiler(...)`: an older Xcode drops it silently.

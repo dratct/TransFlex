@@ -3,7 +3,7 @@ name: TransFlex
 options:
   bundleIdPrefix: io.aiaz.transflex
   deploymentTarget:
-    macOS: "13.0"
+    macOS: "14.0"
   developmentLanguage: en
   createIntermediateGroups: true
   generateEmptyDirectories: true
@@ -11,7 +11,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
     GCC_TREAT_WARNINGS_AS_ERRORS: NO
     ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -31,7 +31,7 @@ targets:
   TransFlex:
     type: application
     platform: macOS
-    deploymentTarget: "13.0"
+    deploymentTarget: "14.0"
     sources:
       - path: TransFlex/Sources
     info:
@@ -42,7 +42,7 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSHumanReadableCopyright: "Copyright © 2026 TransFlex Contributors."
-        LSMinimumSystemVersion: "13.0"
+        LSMinimumSystemVersion: "14.0"
         TransFlexApplicationSupportDirectoryName: "$(TRANSFLEX_APP_SUPPORT_DIR)"
         TransFlexKeychainService: "$(TRANSFLEX_KEYCHAIN_SERVICE)"
         TransFlexKeychainBackend: "$(TRANSFLEX_KEYCHAIN_BACKEND)"
@@ -95,7 +95,7 @@ targets:
   TransFlexTests:
     type: bundle.unit-test
     platform: macOS
-    deploymentTarget: "13.0"
+    deploymentTarget: "14.0"
     sources:
       - path: TransFlexTests
     settings:
