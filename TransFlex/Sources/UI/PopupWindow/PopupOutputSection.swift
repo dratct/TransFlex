@@ -25,9 +25,10 @@ struct PopupOutputSection: View {
                 }
                 .background(HeightReporter { viewModel.reportOutputHeight(visible: $0, from: .translationColumn) })
                 .onChange(of: streamingLength) { _ in
-                    withAnimation(.linear(duration: 0.08)) {
-                        proxy.scrollTo(bottomAnchor, anchor: .bottom)
-                    }
+                    // Not animated: the Output-only popup grows while the text streams,
+                    // and a scroll still animating when it grows lands past the top
+                    // of text that now fits, and stays there.
+                    proxy.scrollTo(bottomAnchor, anchor: .bottom)
                 }
             }
         }
