@@ -49,10 +49,17 @@ final class AreaSelectionOverlay {
                 let rect = local?.offsetBy(dx: snapshot.frame.minX, dy: snapshot.frame.minY)
                 self?.finish(rect.map { Selection(rect: $0, snapshot: snapshot) })
             }
+            panel.selectionView.onPress = { [weak self] in self?.endHints() }
+            panel.selectionView.onHintShown = { [weak self, weak panel] in
+                guard let panel else { return }
+                self?.hideHints(except: panel)
+            }
             panel.orderFrontRegardless()
             panels.append(panel)
         }
-        let keyPanel = panels.first { $0.frame.contains(mouse) } ?? panels[0]
+        let start = AreaSelectionHint.start(mouse: mouse, displays: snapshots.map(\.frame))
+        let keyPanel = panels[start?.index ?? 0]
+        if let start { keyPanel.selectionView.showHint(at: start.point) }
         keyPanel.makeKeyAndOrderFront(nil)
         keyPanel.makeFirstResponder(keyPanel.selectionView)
         NSCursor.crosshair.set()
@@ -72,6 +79,19 @@ final class AreaSelectionOverlay {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.finish(nil) }
         })
+    }
+
+    /// The hint has come onto `shown`'s display: one display shows it at a time.
+    private func hideHints(except shown: AreaSelectionPanel) {
+        for panel in panels where panel !== shown { panel.selectionView.hideHint() }
+    }
+
+    /// A drag has started: no display shows the hint again.
+    private func endHints() {
+        for panel in panels {
+            panel.selectionView.hintsAllowed = false
+            panel.selectionView.hideHint()
+        }
     }
 
     private func finish(_ selection: Selection?) {
@@ -108,6 +128,10 @@ private final class AreaSelectionPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         hasShadow = false
+        // Shown at once: while a window plays its opening zoom, the mouse events
+        // AppKit sends it carry points of the smaller window, and the hint would
+        // start a few points off the pointer.
+        animationBehavior = .none
         isOpaque = true
         backgroundColor = .black
         contentView = selectionView
@@ -119,13 +143,32 @@ private final class AreaSelectionPanel: NSPanel {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
-private final class AreaSelectionView: NSView {
+/// One display of the overlay: its still, dimmed, the dragged rectangle, and
+/// before the drag a hint beside the pointer with two guide lines through it.
+final class AreaSelectionView: NSView {
     /// The finished rectangle in this view's points, or nil for a cancel.
     var onFinish: ((CGRect?) -> Void)?
+    /// The press that starts a drag, so the overlay can end the hint on every
+    /// display.
+    var onPress: (() -> Void)?
+    /// The hint has just come onto this display, so the overlay can take it
+    /// off the others.
+    var onHintShown: (() -> Void)?
+    /// False once a drag has started on any display: the hint does not come back.
+    var hintsAllowed = true
+    /// Where the guide lines cross, or nil while the hint is hidden.
+    private(set) var guidesCrossing: CGPoint?
+    var hintIsShown: Bool { guidesCrossing != nil }
 
     private let image: CGImage
     private let dimLayer = CAShapeLayer()
     private let borderLayer = CAShapeLayer()
+    /// The guide lines: white and black dashes in turn, seen on any still.
+    private let lightGuidesLayer = CAShapeLayer()
+    private let darkGuidesLayer = CAShapeLayer()
+    private let hintLayer = CALayer()
+    private let hintTitleLayer = CATextLayer()
+    private let hintDetailLayer = CATextLayer()
     private var dragStart: CGPoint?
     private var selection: CGRect? {
         didSet { redrawSelection() }
@@ -144,11 +187,15 @@ private final class AreaSelectionView: NSView {
         borderLayer.lineWidth = 1
         layer?.addSublayer(dimLayer)
         layer?.addSublayer(borderLayer)
+        setUpHint()
         // `.activeAlways` does not deliver cursorUpdate; TransFlex is active
         // while the overlay is up.
         addTrackingArea(NSTrackingArea(
-            rect: .zero, options: [.cursorUpdate, .activeInActiveApp, .inVisibleRect], owner: self
+            rect: .zero,
+            options: [.cursorUpdate, .mouseMoved, .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
+            owner: self
         ))
+        setAccessibilityHelp("\(Self.hintTitle). \(Self.hintDetail).")
         redrawSelection()
     }
 
@@ -181,16 +228,46 @@ private final class AreaSelectionView: NSView {
     /// Layers added by hand do not follow the window's scale on their own.
     private func matchBackingScale() {
         let scale = window?.backingScaleFactor ?? 2
-        dimLayer.contentsScale = scale
-        borderLayer.contentsScale = scale
+        for layer in [dimLayer, borderLayer, lightGuidesLayer, darkGuidesLayer, hintLayer, hintTitleLayer, hintDetailLayer] {
+            layer.contentsScale = scale
+        }
+        // Text drawn at the old scale stays blurred until it is drawn again.
+        hintTitleLayer.setNeedsDisplay()
+        hintDetailLayer.setNeedsDisplay()
     }
 
     override func layout() {
         super.layout()
         redrawSelection()
+        redrawHint()
+    }
+
+    func showHint(at point: CGPoint) {
+        guard hintsAllowed else { return }
+        guidesCrossing = point
+        redrawHint()
+    }
+
+    func hideHint() {
+        guidesCrossing = nil
+        redrawHint()
+    }
+
+    override func mouseMoved(with event: NSEvent) { followPointer(event) }
+    override func mouseEntered(with event: NSEvent) { followPointer(event) }
+    override func mouseExited(with event: NSEvent) { hideHint() }
+
+    private func followPointer(_ event: NSEvent) {
+        guard dragStart == nil else { return }
+        let wasShown = hintIsShown
+        showHint(at: clamped(convert(event.locationInWindow, from: nil)))
+        if hintIsShown, !wasShown { onHintShown?() }
     }
 
     override func mouseDown(with event: NSEvent) {
+        hintsAllowed = false
+        hideHint()
+        onPress?()
         dragStart = clamped(convert(event.locationInWindow, from: nil))
         selection = nil
     }
@@ -243,6 +320,77 @@ private final class AreaSelectionView: NSView {
             borderLayer.path = nil
         }
         dimLayer.path = dim
+        CATransaction.commit()
+    }
+
+    // MARK: - Hint
+
+    private static let hintTitle = "Drag over the text to translate"
+    private static let hintDetail = "Esc to cancel"
+    private static let hintPadding = CGSize(width: 10, height: 6)
+    private static let hintLineGap: CGFloat = 2
+
+    private func setUpHint() {
+        for (guides, color, phase) in [(darkGuidesLayer, NSColor.black, CGFloat(6)), (lightGuidesLayer, .white, 0)] {
+            guides.fillColor = nil
+            guides.strokeColor = color.cgColor
+            guides.lineWidth = 1
+            guides.lineDashPattern = [6, 6]
+            guides.lineDashPhase = phase
+            layer?.addSublayer(guides)
+        }
+        let title = NSAttributedString(string: Self.hintTitle, attributes: [
+            .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white,
+        ])
+        let detail = NSAttributedString(string: Self.hintDetail, attributes: [
+            .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white.withAlphaComponent(0.7),
+        ])
+        let titleSize = title.size(), detailSize = detail.size()
+        let padding = Self.hintPadding
+        hintTitleLayer.string = title
+        hintDetailLayer.string = detail
+        hintDetailLayer.frame = CGRect(origin: CGPoint(x: padding.width, y: padding.height), size: detailSize)
+        hintTitleLayer.frame = CGRect(
+            origin: CGPoint(x: padding.width, y: padding.height + detailSize.height + Self.hintLineGap), size: titleSize
+        )
+        hintLayer.bounds = CGRect(
+            x: 0, y: 0,
+            width: ceil(max(titleSize.width, detailSize.width) + 2 * padding.width),
+            height: ceil(titleSize.height + Self.hintLineGap + detailSize.height + 2 * padding.height)
+        )
+        hintLayer.backgroundColor = NSColor.black.withAlphaComponent(0.78).cgColor
+        hintLayer.cornerRadius = 8
+        hintLayer.addSublayer(hintTitleLayer)
+        hintLayer.addSublayer(hintDetailLayer)
+        layer?.addSublayer(hintLayer)
+        redrawHint()
+    }
+
+    private func redrawHint() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if let point = guidesCrossing {
+            // On the centre of the pointer's own pixels, so a 1 pt line is not
+            // smeared over two. macOS puts a pointer at whole y in the row
+            // below it (a display's top row is y == maxY), and at whole x in
+            // the column to its right. Kept on the display at its edges.
+            let x = min(floor(point.x), bounds.maxX - 1) + 0.5
+            let y = max(ceil(point.y), bounds.minY + 1) - 0.5
+            let guides = CGMutablePath()
+            guides.move(to: CGPoint(x: bounds.minX, y: y))
+            guides.addLine(to: CGPoint(x: bounds.maxX, y: y))
+            guides.move(to: CGPoint(x: x, y: bounds.minY))
+            guides.addLine(to: CGPoint(x: x, y: bounds.maxY))
+            for layer in [lightGuidesLayer, darkGuidesLayer] {
+                layer.frame = bounds
+                layer.path = guides
+                layer.isHidden = false
+            }
+            hintLayer.frame = AreaSelectionHint.labelFrame(pointer: point, size: hintLayer.bounds.size, in: bounds)
+            hintLayer.isHidden = false
+        } else {
+            for layer in [lightGuidesLayer, darkGuidesLayer, hintLayer] { layer.isHidden = true }
+        }
         CATransaction.commit()
     }
 }

@@ -239,7 +239,13 @@ Retry). During a Replace run it only beeps, so the capsule stays.
 
 The shortcut hides an unpinned popup, then freezes every display: each shows
 a still of itself from the moment of the press, under 40% black, with a
-crosshair pointer. The dragged rectangle shows undimmed with a 1 pt white
+crosshair pointer. Until the button goes down, the display with the pointer
+also shows a hint beside it: a dark rounded label, "Drag over the text to
+translate" over "Esc to cancel", 12 pt above and to the left of the pointer
+(to its right near the left edge, below it near the top), and two 1 pt dashed
+guide lines, white and black dashes in turn, across the whole display through
+the pointer. Both follow the pointer, move to the display it enters, and go
+away at the press for the rest of the selection. The dragged rectangle shows undimmed with a 1 pt white
 border and stays on the display where the drag started. Releasing translates
 that area. Esc, a release under 8 × 8 pt, ⌘Tab or a display change closes the
 overlay and nothing is sent. Esc, a small release and a finished drag give the
