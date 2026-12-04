@@ -730,6 +730,86 @@ final class PopupWindowControllerTests: XCTestCase {
         )
     }
 
+    func testAResultThatFitsTheGrownPopupShowsFromItsFirstLine() async throws {
+        copied = .success("""
+            Nhờ anh xem giúp hai thay đổi này trước buổi họp chiều nay, nhất là phần sửa màn hình cài đặt và cách lưu lịch sử:
+            https://github.com/example/app/pull/123
+            https://github.com/example/site/pull/456
+            """)
+        // The padding wraps the last line, so the popup grows a line near the end of
+        // the stream. Whether a scroll to the newest line is caught by that growth
+        // depends on timing, so the run repeats.
+        for padding in [44, 46, 48, 50, 44, 48] {
+            let translation = """
+                Could you look at these two changes before this afternoon's meeting, especially the settings screen fix and how history is saved:
+                https://github.com/example/app/pull/123
+                https://github.com/example/\(String(repeating: "x", count: padding))/pull/456
+                """
+            let characters = Array(translation)
+            provider.scriptedEvents = stride(from: 0, to: characters.count, by: 8).map {
+                .textDelta(String(characters[$0..<min($0 + 8, characters.count)]))
+            } + [.stop(reason: .complete)]
+            provider.eventDelay = 12_000_000
+            controller.quickTranslate(presetID: preset.id)
+            try await waitUntil({
+                if case .done(let result, _) = self.controller.viewModelForTesting?.state { return result == translation }
+                return false
+            }, "the translation finished")
+            let scrollView = try XCTUnwrap(translationScrollView(), "the Translation column's scroll view")
+            let document = try XCTUnwrap(scrollView.documentView)
+            try await waitUntil(timeout: 2, {
+                document.frame.height <= scrollView.contentView.bounds.height + 1 && self.hiddenAboveTop(scrollView) < 0.5
+            }, "the popup grows to fit the whole result, shown from its first line (padding \(padding))")
+            // A scroll still running when the popup grew lands after this first look.
+            try await Task.sleep(nanoseconds: 300_000_000)
+            XCTAssertEqual(
+                hiddenAboveTop(scrollView), 0, accuracy: 0.5,
+                "the first line stays in view; nothing is scrolled past it (padding \(padding))"
+            )
+            controller.hide()
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    func testATextTallerThanThePopupKeepsTheNewestLineInViewWhileItStreams() async throws {
+        let translation = (1...60).map { "Line \($0) of a long reply that streams in." }.joined(separator: "\n")
+        let characters = Array(translation)
+        provider.scriptedEvents = stride(from: 0, to: characters.count, by: 40).map {
+            .textDelta(String(characters[$0..<min($0 + 40, characters.count)]))
+        }
+        provider.eventDelay = 5_000_000
+        provider.holdsOpen = true
+        controller.quickTranslate(presetID: preset.id)
+        try await waitUntil({
+            if case .streaming(let text) = self.controller.viewModelForTesting?.state { return text == translation }
+            return false
+        }, "the whole text arrived and the stream is still open")
+
+        try await waitUntil({
+            guard let scrollView = self.translationScrollView(), let document = scrollView.documentView else { return false }
+            let overflow = document.frame.height - scrollView.contentView.bounds.height
+            return overflow > 100 && abs(self.hiddenAboveTop(scrollView) - overflow) < 2
+        }, "the popup stops growing at its largest size and shows the newest line")
+    }
+
+    /// The scroll view that holds the Translation column in the popup on screen.
+    private func translationScrollView() -> NSScrollView? {
+        guard let content = NSApp.windows.first(where: { $0.isVisible && $0.frame == controller.panelFrame })?.contentView
+        else { return nil }
+        func scrollViews(in view: NSView) -> [NSScrollView] {
+            let own = (view as? NSScrollView).map { [$0] } ?? []
+            return own + view.subviews.flatMap(scrollViews)
+        }
+        return scrollViews(in: content).first { !($0.documentView is NSTextView) && !$0.isHiddenOrHasHiddenAncestor }
+    }
+
+    /// How much of the document sits above the visible part of the scroll view.
+    private func hiddenAboveTop(_ scrollView: NSScrollView) -> CGFloat {
+        guard let document = scrollView.documentView else { return 0 }
+        let visible = scrollView.documentVisibleRect
+        return document.isFlipped ? visible.minY - document.bounds.minY : document.bounds.maxY - visible.maxY
+    }
+
     func testStreamErrorBeforeTextHidesPopupAndShowsBanner() async throws {
         provider.scriptedError = LLMError.server(status: 503, body: "")
         controller.quickTranslate(presetID: preset.id)

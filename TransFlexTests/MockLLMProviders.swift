@@ -15,6 +15,9 @@ final class MockLLMProvider: LLMProvider, @unchecked Sendable {
     var scriptedModels: [Model] = [Model(id: "m1", name: "Mock", supportsVision: false)]
     /// Keeps the stream open after the scripted events, like a slow provider.
     var holdsOpen = false
+    /// A pause before each scripted event, so the text arrives piece by piece
+    /// as a real provider streams it.
+    var eventDelay: UInt64 = 0
 
     var localModels: [Model]? { scriptedModels }
     func availableModels(apiKey: String) async throws -> [Model] { scriptedModels }
@@ -30,6 +33,19 @@ final class MockLLMProvider: LLMProvider, @unchecked Sendable {
         let events = scriptedEvents
         let error = scriptedError
         let holdsOpen = holdsOpen
+        let eventDelay = eventDelay
+        if eventDelay > 0 {
+            return AsyncThrowingStream { continuation in
+                Task {
+                    for event in events {
+                        try? await Task.sleep(nanoseconds: eventDelay)
+                        continuation.yield(event)
+                    }
+                    if holdsOpen { return }
+                    if let error { continuation.finish(throwing: error) } else { continuation.finish() }
+                }
+            }
+        }
         return AsyncThrowingStream { continuation in
             for event in events { continuation.yield(event) }
             if holdsOpen { return }
