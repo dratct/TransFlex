@@ -103,7 +103,8 @@ struct PopupView: View {
     private var showsColumns: Bool {
         switch viewModel.state {
         case .idle, .readingText, .streaming, .done, .error(_, .some): return true
-        case .error(_, nil), .missingKey, .keyRejected, .secretFound, .accessibilityRequired: return false
+        case .error(_, nil), .missingKey, .keyRejected, .secretFound, .accessibilityRequired, .screenRecordingRequired:
+            return false
         }
     }
 
@@ -219,17 +220,23 @@ struct PopupView: View {
             }
             .padding(.horizontal, Spacing.l)
         case .accessibilityRequired(let granted):
-            ScrollView {
-                AccessibilityPermissionCard(granted: granted)
-                    .background(HeightReporter { viewModel.reportOutputHeight(content: $0, from: .permissionCard) })
-                    // Centred like the notice cards while it fits; taller, it scrolls from the top.
-                    .frame(minHeight: viewModel.outputVisibleHeight)
-            }
-            .background(HeightReporter { viewModel.reportOutputHeight(visible: $0, from: .permissionCard) })
-            .padding(.horizontal, Spacing.l)
+            permissionCard(AccessibilityPermissionCard(granted: granted))
+        case .screenRecordingRequired:
+            permissionCard(ScreenRecordingPermissionCard())
         case .idle, .readingText, .streaming, .done, .error:
             columns
         }
+    }
+
+    private func permissionCard(_ card: some View) -> some View {
+        ScrollView {
+            card
+                .background(HeightReporter { viewModel.reportOutputHeight(content: $0, from: .permissionCard) })
+                // Centred like the notice cards while it fits; taller, it scrolls from the top.
+                .frame(minHeight: viewModel.outputVisibleHeight)
+        }
+        .background(HeightReporter { viewModel.reportOutputHeight(visible: $0, from: .permissionCard) })
+        .padding(.horizontal, Spacing.l)
     }
 
     /// `TranslationColumns`: side by side from 720pt, stacked below.
@@ -443,7 +450,7 @@ struct PopupView: View {
         case .copyAndClose: viewModel.copyResultIfShown()
         case .backToText: viewModel.dismissError()
         case .sendAnyway: viewModel.sendAnyway()
-        case .openSystemSettings: viewModel.openAccessibilitySettings()
+        case .openSystemSettings: viewModel.openSystemSettings()
         case .done: viewModel.onDismissRequest?()
         }
     }

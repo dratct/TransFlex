@@ -1,12 +1,12 @@
-import AppKit
+import CoreText
 import Vision
 
 /// Reads the text in an image on this Mac with Vision. Translate Area uses it
 /// for a preset that does not read images, so only the text leaves the Mac.
 enum TextRecognizer {
     /// The lines Vision reads, one per line, in the order it returns them.
-    static func text(in image: CGImage) async throws -> String {
-        try await Task.detached(priority: .userInitiated) {
+    static func text(in image: CGImage, priority: TaskPriority = .userInitiated) async throws -> String {
+        try await Task.detached(priority: priority) {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.automaticallyDetectsLanguage = true
@@ -28,25 +28,32 @@ enum TextRecognizer {
     /// wait out of the user's first Translate Area.
     static func warmUp() async {
         guard let image = sampleImage() else { return }
-        _ = try? await text(in: image)
+        _ = try? await text(in: image, priority: .utility)
     }
 
-    private static func sampleImage() -> CGImage? {
-        let size = NSSize(width: 160, height: 40)
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
-            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ), let context = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
-        rep.size = size
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = context
-        NSColor.white.setFill()
-        NSRect(origin: .zero, size: size).fill()
-        NSAttributedString(string: "Warm up", attributes: [
-            .font: NSFont.systemFont(ofSize: 15), .foregroundColor: NSColor.black
-        ]).draw(at: NSPoint(x: 12, y: 12))
-        NSGraphicsContext.restoreGraphicsState()
-        return rep.cgImage
+    /// Only a preset with a Translate area shortcut that does not read images
+    /// ever has its area read on this Mac.
+    static func isNeeded(by presets: [Preset], hasAreaShortcut: (UUID) -> Bool) -> Bool {
+        presets.contains { !$0.supportsVision && hasAreaShortcut($0.id) }
+    }
+
+    /// "Warm up" in black on white at 2×, drawn with Core Graphics and Core
+    /// Text because the warm-up runs off the main thread.
+    static func sampleImage() -> CGImage? {
+        let width = 320, height = 80
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let font = CTFontCreateUIFontForLanguage(.system, 30, nil)
+        let text = NSAttributedString(string: "Warm up", attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font as Any,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1)
+        ])
+        context.textPosition = CGPoint(x: 24, y: 24)
+        CTLineDraw(CTLineCreateWithAttributedString(text), context)
+        return context.makeImage()
     }
 }

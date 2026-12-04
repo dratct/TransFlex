@@ -87,6 +87,7 @@ final class PopupViewModel: ObservableObject {
     private let announcer: Announcing
     private let hasAPIKey: (Preset) -> Bool
     private let openAccessibilitySettingsAction: () -> Void
+    private let openScreenRecordingSettingsAction: () -> Void
     private var accessibilityPoll: Task<Void, Never>?
 
     private var activeTask: Task<Void, Never>?
@@ -101,6 +102,7 @@ final class PopupViewModel: ObservableObject {
         defaults: UserDefaults = .standard,
         isAccessibilityGranted: @escaping () -> Bool = AccessibilityPermission.isGranted,
         openAccessibilitySettings: @escaping () -> Void = AccessibilityPermission.openSettings,
+        openScreenRecordingSettings: @escaping () -> Void = ScreenRecordingPermission.openSettings,
         hasAPIKey: @escaping (Preset) -> Bool = { _ in true },
         announcer: Announcing = VoiceOverAnnouncer(),
         secretCheck: SecretCheck? = nil
@@ -110,6 +112,7 @@ final class PopupViewModel: ObservableObject {
         self.isAccessibilityGranted = isAccessibilityGranted
         self.hasAPIKey = hasAPIKey
         self.openAccessibilitySettingsAction = openAccessibilitySettings
+        self.openScreenRecordingSettingsAction = openScreenRecordingSettings
         self.translationService = translationService
         self.presetStore = presetStore
         self.pasteboard = pasteboard
@@ -483,7 +486,10 @@ final class PopupViewModel: ObservableObject {
     /// only from the view now shown.
     func reportOutputHeight(content: CGFloat? = nil, visible: CGFloat? = nil, from source: OutputMeasureSource) {
         let shown: OutputMeasureSource
-        if case .accessibilityRequired = state { shown = .permissionCard } else { shown = .translationColumn }
+        switch state {
+        case .accessibilityRequired, .screenRecordingRequired: shown = .permissionCard
+        default: shown = .translationColumn
+        }
         guard source == shown else { return }
         if let content { outputContentHeight = content }
         if let visible { outputVisibleHeight = visible }
@@ -619,8 +625,20 @@ final class PopupViewModel: ObservableObject {
         }
     }
 
-    func openAccessibilitySettings() {
-        openAccessibilitySettingsAction()
+    /// Translate Area without the Screen Recording grant: nothing was captured.
+    func presentScreenRecordingRequired(presetID: UUID) {
+        resetForSelection()
+        selectedPresetID = presetID
+        isOutputOnly = true
+        state = .screenRecordingRequired
+    }
+
+    /// The permission card's button opens the pane its card names.
+    func openSystemSettings() {
+        switch state {
+        case .screenRecordingRequired: openScreenRecordingSettingsAction()
+        default: openAccessibilitySettingsAction()
+        }
     }
 
     private var hasResultOnScreen: Bool {
@@ -812,6 +830,9 @@ enum PopupState: Equatable {
     /// A selection shortcut needs the Accessibility grant; `granted` flips
     /// once the user enables it in System Settings.
     case accessibilityRequired(granted: Bool)
+    /// Translate Area needs the Screen Recording grant. Not watched: macOS
+    /// applies it only after the app quits and reopens.
+    case screenRecordingRequired
     /// The preset's provider needs a key and none is saved; nothing was sent.
     case missingKey(providerID: String)
     /// The provider refused the saved key (HTTP 401/403); nothing was translated.

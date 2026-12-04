@@ -103,6 +103,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        // Vision's first request after an install or update loads its models,
+        // which takes tens of seconds: take that wait now, not at the user's
+        // first Translate Area. Nothing here touches the screen or its grant.
+        if TextRecognizer.isNeeded(by: presetStore.presets, hasAreaShortcut: {
+            KeyboardShortcuts.getShortcut(for: .presetQuickArea($0)) != nil
+        }) {
+            Task.detached(priority: .utility) { await TextRecognizer.warmUp() }
+        }
+
         let elapsedMs = (ProcessInfo.processInfo.systemUptime - launchStart) * 1000
         Self.logger.info("Launch finished in \(elapsedMs, privacy: .public) ms")
     }

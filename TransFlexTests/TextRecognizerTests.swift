@@ -15,6 +15,15 @@ final class TextRecognizerTests: XCTestCase {
         XCTAssertEqual(TextRecognizer.joinedText(["  ", ""]), "")
     }
 
+    func testWarmsUpOnlyForAPresetThatReadsTheTextOnThisMac() {
+        let reads = Preset(name: "Reads", providerID: "openai", modelID: "m", systemPrompt: "t", supportsVision: true)
+        let ocr = Preset(name: "OCR", providerID: "openai", modelID: "m", systemPrompt: "t", supportsVision: false)
+        XCTAssertFalse(TextRecognizer.isNeeded(by: [reads, ocr], hasAreaShortcut: { $0 == reads.id }),
+                       "a preset that reads images is sent the area, never the read text")
+        XCTAssertTrue(TextRecognizer.isNeeded(by: [reads, ocr], hasAreaShortcut: { $0 == ocr.id }))
+        XCTAssertFalse(TextRecognizer.isNeeded(by: [reads, ocr], hasAreaShortcut: { _ in false }))
+    }
+
     /// Runs Vision itself. Skipped on CI: a runner's first Vision request can
     /// take tens of seconds, and its recognition models are not ours to pin.
     func testReadsTheTextInAnImage() async throws {
@@ -22,6 +31,15 @@ final class TextRecognizerTests: XCTestCase {
         let image = try XCTUnwrap(Self.render("Unable to connect to the server."))
         let text = try await TextRecognizer.text(in: image)
         XCTAssertEqual(text, "Unable to connect to the server.")
+    }
+
+    /// The warm-up draws its own sample off the main thread; Vision must find
+    /// text in it, or the warm-up would not load the models a real read needs.
+    func testTheWarmUpSampleHasTextToRead() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["CI"] != nil, "Vision is checked on a developer Mac only")
+        let image = try XCTUnwrap(TextRecognizer.sampleImage())
+        let text = try await TextRecognizer.text(in: image)
+        XCTAssertEqual(text, "Warm up")
     }
 
     func testAnImageWithoutTextReadsAsEmpty() async throws {

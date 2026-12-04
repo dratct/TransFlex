@@ -903,12 +903,17 @@ final class PopupViewModelAccessibilityTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeViewModel(granted: @escaping () -> Bool, opened: @escaping () -> Void = {}) -> PopupViewModel {
+    private func makeViewModel(
+        granted: @escaping () -> Bool,
+        opened: @escaping () -> Void = {},
+        openedScreenRecording: @escaping () -> Void = {}
+    ) -> PopupViewModel {
         PopupViewModel(
             translationService: TranslationService(provider: { _ in fatalError("unused") }, apiKey: { _ in "" }),
             presetStore: presetStore,
             isAccessibilityGranted: granted,
-            openAccessibilitySettings: opened
+            openAccessibilitySettings: opened,
+            openScreenRecordingSettings: openedScreenRecording
         )
     }
 
@@ -975,11 +980,44 @@ final class PopupViewModelAccessibilityTests: XCTestCase {
         XCTAssertFalse(vm.isOutputOnly)
     }
 
-    func testOpenSettingsButtonCallsSystemOpener() {
+    func testOpenSettingsButtonCallsSystemOpener() throws {
         var opened = 0
-        let vm = makeViewModel(granted: { false }, opened: { opened += 1 })
-        vm.openAccessibilitySettings()
+        var openedScreenRecording = 0
+        let vm = makeViewModel(
+            granted: { false }, opened: { opened += 1 }, openedScreenRecording: { openedScreenRecording += 1 }
+        )
+        vm.presentAccessibilityRequired(presetID: try XCTUnwrap(presetStore.presets.first?.id), pollInterval: 1_000_000)
+        vm.openSystemSettings()
         XCTAssertEqual(opened, 1)
+        XCTAssertEqual(openedScreenRecording, 0)
+    }
+
+    /// No watching for the grant: macOS applies it only after Quit & Reopen.
+    func testScreenRecordingCardOpensItsOwnPane() throws {
+        var opened = 0
+        var openedScreenRecording = 0
+        let vm = makeViewModel(
+            granted: { false }, opened: { opened += 1 }, openedScreenRecording: { openedScreenRecording += 1 }
+        )
+        vm.presentScreenRecordingRequired(presetID: try XCTUnwrap(presetStore.presets.first?.id))
+        XCTAssertEqual(vm.state, .screenRecordingRequired)
+        XCTAssertTrue(vm.isOutputOnly)
+
+        vm.openSystemSettings()
+
+        XCTAssertEqual(openedScreenRecording, 1)
+        XCTAssertEqual(opened, 0)
+    }
+
+    func testScreenRecordingCardIsMeasuredLikeTheAccessibilityCard() throws {
+        let vm = makeViewModel(granted: { false })
+        vm.presentScreenRecordingRequired(presetID: try XCTUnwrap(presetStore.presets.first?.id))
+
+        vm.reportOutputHeight(content: 180, visible: 60, from: .permissionCard)
+        vm.reportOutputHeight(content: 1, visible: 83.7, from: .translationColumn)
+
+        XCTAssertEqual(vm.outputContentHeight, 180)
+        XCTAssertEqual(vm.outputVisibleHeight, 60)
     }
 }
 
@@ -1016,6 +1054,10 @@ final class PopupEscapeTests: XCTestCase {
 
     func testStoppedResultClosesLikeDone() {
         XCTAssertEqual(PopupEscape.action(for: .done(result: "x", stopped: true), isOutputOnly: false), .close)
+    }
+
+    func testScreenRecordingCardCloses() {
+        XCTAssertEqual(PopupEscape.action(for: .screenRecordingRequired, isOutputOnly: true), .close)
     }
 
     func testReadingTextCloses() {

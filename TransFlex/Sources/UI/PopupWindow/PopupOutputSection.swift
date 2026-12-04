@@ -39,7 +39,8 @@ struct PopupOutputSection: View {
         switch viewModel.state {
         case .readingText:
             HStack(spacing: Spacing.s) {
-                TypingIndicator()
+                // The text says what is happening; the indicator's own label says "Translating".
+                TypingIndicator().fixedSize().accessibilityHidden(true)
                 Text("Reading text…").foregroundStyle(.secondary)
             }
             .padding(.top, Spacing.s)
@@ -53,7 +54,7 @@ struct PopupOutputSection: View {
             StreamingTextView(text: result, isStreaming: false)
         case .error(_, let partial?):
             StreamingTextView(text: partial, isStreaming: false)
-        case .idle, .error, .missingKey, .keyRejected, .secretFound, .accessibilityRequired:
+        case .idle, .error, .missingKey, .keyRejected, .secretFound, .accessibilityRequired, .screenRecordingRequired:
             EmptyView()
         }
     }

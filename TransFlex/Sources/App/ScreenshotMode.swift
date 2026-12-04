@@ -97,6 +97,8 @@ enum ScreenshotMode {
             popup("popup-secret-found-private-key", .secretFound(SecretMatch(kind: "Private key", masked: ""), providerID: "anthropic")),
             popup("popup-secret-found-url", .secretFound(SecretMatch(kind: "URL with a password", masked: "https://••••@example.com"), providerID: "gemini")),
             popup("popup-accessibility", input: "", .accessibilityRequired(granted: false)),
+            popup("popup-screen-recording", input: "", .screenRecordingRequired),
+            popup("popup-reading-text", size: NSSize(width: 576, height: 300), input: "", outputOnly: true, .readingText),
         ]
         for tab in [SettingsTab.general, .providers, .presets, .about] {
             shots.append(Shot(name: "settings-\(tab)", size: NSSize(width: 720, height: 552)) {
@@ -105,6 +107,12 @@ enum ScreenshotMode {
                 return AnyView(SettingsRoot(tabState: state).environmentObject(presets))
             })
         }
+        // Tall enough to reach the preset's Shortcuts rows.
+        shots.append(Shot(name: "settings-presets-shortcuts", size: NSSize(width: 720, height: 1040)) {
+            let state = SettingsTabState()
+            state.selected = .presets
+            return AnyView(SettingsRoot(tabState: state).environmentObject(presets))
+        })
         shots.append(Shot(name: "history", size: HistoryWindowController.defaultContentSize) {
             AnyView(HistorySplitView(store: history, presets: presets))
         })

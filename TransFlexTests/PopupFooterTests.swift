@@ -113,6 +113,13 @@ final class PopupFooterTests: XCTestCase {
         XCTAssertEqual(PopupFooter.Action.translateAgain.keys, ["⌘", "↩"])
     }
 
+    func testScreenRecordingCardOffersOpenSystemSettings() {
+        XCTAssertEqual(
+            PopupFooter.items(for: .screenRecordingRequired, isOutputOnly: true),
+            [PopupFooter.Item(action: .openSystemSettings, prominence: .primary)]
+        )
+    }
+
     /// Nothing is translated yet, so there is nothing to show or copy.
     func testReadingTextOffersOnlyStop() {
         XCTAssertEqual(

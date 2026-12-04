@@ -974,14 +974,17 @@ extension PopupWindowControllerTests {
         XCTAssertEqual(area.popupVisibleAtCapture, [false])
     }
 
-    // C-4, the part without the card
-    func testWithoutScreenRecordingNothingIsReadOrSent() async throws {
+    // C-4
+    func testWithoutScreenRecordingThePopupShowsThePermissionCard() async throws {
         let preset = try useTranslateArea(readsImages: true)
         area.capture = .failure(AreaCapture.Failure.screenRecordingNotGranted)
 
         controller.translateArea(presetID: preset.id)
 
-        try await waitUntil({ self.area.captures == 1 }, "asked")
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .screenRecordingRequired }, "the card shows")
+        XCTAssertTrue(controller.isVisible)
+        XCTAssertEqual(controller.viewModelForTesting?.isOutputOnly, true)
+        XCTAssertNil(selectionBanner)
         try await Task.sleep(nanoseconds: 100_000_000)
         XCTAssertEqual(area.reads, 0)
         XCTAssertTrue(provider.capturedMessages.isEmpty)

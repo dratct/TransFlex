@@ -278,7 +278,8 @@ public final class PopupWindowController {
             image = captured
         } catch {
             if error as? AreaCapture.Failure == .screenRecordingNotGranted {
-                showQuickError(error, presetID: presetID)
+                viewModel?.presentScreenRecordingRequired(presetID: presetID)
+                showOutputOnly()
             } else {
                 showAreaBanner(.captureFailed(error)) { [weak self] in self?.translateArea(presetID: presetID) }
             }
