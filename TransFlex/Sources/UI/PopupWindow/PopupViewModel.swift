@@ -411,7 +411,8 @@ final class PopupViewModel: ObservableObject {
     }
 
     /// Stop button and Esc while streaming. While Translate Area reads text
-    /// there is nothing to keep, so Stop closes the popup.
+    /// there is nothing to keep, so Stop closes the popup; `switchPreset`
+    /// never reaches it then.
     func stop() {
         if state == .readingText {
             onDismissRequest?()
@@ -710,6 +711,11 @@ final class PopupViewModel: ObservableObject {
     /// preset; a stream in flight stops and keeps what arrived. Cards about
     /// the old preset (missing key, errors) go away.
     func switchPreset(_ id: UUID) {
+        // The text being read goes to the preset chosen now.
+        if state == .readingText {
+            selectedPresetID = id
+            return
+        }
         stop()
         selectedPresetID = id
         attachError = nil

@@ -6,10 +6,17 @@ import OSLog
 enum AreaCapture {
     private static let logger = Logger(subsystem: "io.aiaz.transflex", category: "TranslateArea")
 
-    enum Failure: Error, Equatable {
+    enum Failure: LocalizedError, Equatable {
         case screenRecordingNotGranted
         /// ScreenCaptureKit matched none of the displays AppKit lists.
         case noDisplays
+
+        var errorDescription: String? {
+            switch self {
+            case .screenRecordingNotGranted: return "TransFlex does not have the Screen Recording permission."
+            case .noDisplays: return "macOS did not list any display to capture."
+            }
+        }
     }
 
     /// Nil when the user cancels. Without Screen Recording it throws before
