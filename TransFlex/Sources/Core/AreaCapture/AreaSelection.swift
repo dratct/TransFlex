@@ -37,3 +37,40 @@ enum AreaSelection {
         return snapshot.image.cropping(to: pixels)
     }
 }
+
+/// Where Translate Area's hint goes, in one display's own points (y runs up,
+/// so the top edge is `maxY`).
+enum AreaSelectionHint {
+    /// Between the pointer and the label.
+    static let gap: CGFloat = 12
+
+    /// Above and to the left of the pointer, clear of the text a drag usually
+    /// starts at the top-left corner of. Where that would leave the display,
+    /// the label goes to the other side of the pointer.
+    static func labelFrame(pointer: CGPoint, size: CGSize, in bounds: CGRect) -> CGRect {
+        var x = pointer.x - gap - size.width
+        if x < bounds.minX { x = pointer.x + gap }
+        var y = pointer.y + gap
+        if y + size.height > bounds.maxY { y = pointer.y - gap - size.height }
+        return CGRect(
+            x: min(max(x, bounds.minX), bounds.maxX - size.width),
+            y: min(max(y, bounds.minY), bounds.maxY - size.height),
+            width: size.width, height: size.height
+        )
+    }
+
+    /// The display the pointer is on, its top and right edges included, or the
+    /// first one; and the pointer in that display's own points. `mouse` and
+    /// `displays` are AppKit global coordinates; `displays` is never empty.
+    static func start(mouse: CGPoint, displays: [CGRect]) -> (index: Int, point: CGPoint) {
+        let index = displays.firstIndex {
+            mouse.x >= $0.minX && mouse.x <= $0.maxX && mouse.y >= $0.minY && mouse.y <= $0.maxY
+        } ?? 0
+        let frame = displays[index]
+        let point = CGPoint(
+            x: min(max(mouse.x, frame.minX), frame.maxX) - frame.minX,
+            y: min(max(mouse.y, frame.minY), frame.maxY) - frame.minY
+        )
+        return (index, point)
+    }
+}

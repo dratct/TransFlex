@@ -71,6 +71,67 @@ final class AreaSelectionTests: XCTestCase {
         XCTAssertFalse(AreaSelection.isTooSmall(CGRect(x: 0, y: 0, width: 8, height: 8)))
     }
 
+    // MARK: - The hint beside the pointer
+
+    /// Points in one display's own coordinates: y runs up, so the top edge is `maxY`.
+    private let display = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    private let label = CGSize(width: 220, height: 44)
+
+    func testTheHintSitsAboveAndLeftOfThePointer() {
+        let frame = AreaSelectionHint.labelFrame(pointer: CGPoint(x: 500, y: 300), size: label, in: display)
+        XCTAssertEqual(frame, CGRect(x: 268, y: 312, width: 220, height: 44))
+    }
+
+    func testNearTheLeftEdgeTheHintMovesRightOfThePointer() {
+        let frame = AreaSelectionHint.labelFrame(pointer: CGPoint(x: 100, y: 300), size: label, in: display)
+        XCTAssertEqual(frame, CGRect(x: 112, y: 312, width: 220, height: 44))
+    }
+
+    func testNearTheTopEdgeTheHintMovesBelowThePointer() {
+        let frame = AreaSelectionHint.labelFrame(pointer: CGPoint(x: 500, y: 580), size: label, in: display)
+        XCTAssertEqual(frame, CGRect(x: 268, y: 524, width: 220, height: 44))
+    }
+
+    func testInTheTopLeftCornerTheHintStaysOnTheDisplay() {
+        let pointer = CGPoint(x: 5, y: 595)
+        let frame = AreaSelectionHint.labelFrame(pointer: pointer, size: label, in: display)
+        XCTAssertEqual(frame, CGRect(x: 17, y: 539, width: 220, height: 44))
+        XCTAssertTrue(display.contains(frame))
+        XCTAssertFalse(frame.contains(pointer))
+    }
+
+    func testTheHintStartsOnTheDisplayUnderThePointer() {
+        let displays = [CGRect(x: 0, y: 0, width: 1440, height: 900), CGRect(x: 1440, y: 0, width: 1920, height: 1080)]
+        let start = AreaSelectionHint.start(mouse: CGPoint(x: 1500, y: 100), displays: displays)
+        XCTAssertEqual(start.index, 1)
+        XCTAssertEqual(start.point, CGPoint(x: 60, y: 100))
+    }
+
+    func testAPointerOnNoDisplayStartsOnTheFirst() {
+        let displays = [CGRect(x: 0, y: 0, width: 1440, height: 900), CGRect(x: 1440, y: 0, width: 1920, height: 1080)]
+        let start = AreaSelectionHint.start(mouse: CGPoint(x: -50, y: -50), displays: displays)
+        XCTAssertEqual(start.index, 0)
+        XCTAssertEqual(start.point, CGPoint(x: 0, y: 0))
+    }
+
+    func testTheStartPointIsInTheDisplaysOwnCoordinates() {
+        let main = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let left = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+        let above = CGRect(x: 0, y: 900, width: 1440, height: 900)
+        let onLeft = AreaSelectionHint.start(mouse: CGPoint(x: -1000, y: 500), displays: [main, left, above])
+        XCTAssertEqual(onLeft.index, 1)
+        XCTAssertEqual(onLeft.point, CGPoint(x: 920, y: 500))
+        let onAbove = AreaSelectionHint.start(mouse: CGPoint(x: 100, y: 1700), displays: [main, left, above])
+        XCTAssertEqual(onAbove.index, 2)
+        XCTAssertEqual(onAbove.point, CGPoint(x: 100, y: 800))
+    }
+
+    func testThePointerOnTheTopEdgeOfTheOnlyDisplayStartsThere() {
+        let start = AreaSelectionHint.start(mouse: CGPoint(x: 300, y: 900), displays: [CGRect(x: 0, y: 0, width: 1440, height: 900)])
+        XCTAssertEqual(start.index, 0)
+        XCTAssertEqual(start.point, CGPoint(x: 300, y: 900))
+    }
+
     // MARK: - Helpers
 
     private enum Colour { case red, blue, other }
