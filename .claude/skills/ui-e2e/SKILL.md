@@ -163,7 +163,9 @@ a shortcut flow; DESIGN.md › Popup states is what each state must look like.
 8. **Light, dark, Reduce Transparency** for the popup and one Settings tab.
 9. **Pinned popup.** Pin with the header button and with ⌘P: the pin fills
    and ✕ appears. Click into TextEdit and type: the popup stays, the text
-   goes to TextEdit, Esc there does not close the popup. Drag the popup to a
+   goes to TextEdit, Esc there does not close the popup. Click an empty
+   part of the popup, then ⌘I: it answers. Click into TextEdit, drag the
+   popup by its header and type: the text still goes to TextEdit. Drag the popup to a
    corner, then ⌘I: the top-left corner stays. Translate Selection from
    TextEdit: the banner "The popup is pinned", the pinned text and the
    clipboard unchanged. Replace Selection from TextEdit: the text is

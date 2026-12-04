@@ -4,7 +4,7 @@ import SwiftUI
 /// Pure, so the table is tested without a window.
 enum PopupFooter {
     enum Action: Hashable {
-        case showText, translate, stop, new, translateAgain, copyAndClose
+        case showText, hideText, translate, stop, new, translateAgain, copyAndClose
         case backToText, openSystemSettings, done
         /// Strip action after a partial result.
         case retry
@@ -14,6 +14,7 @@ enum PopupFooter {
         var title: String {
             switch self {
             case .showText: return "Show text"
+            case .hideText: return "Hide text"
             case .translate: return "Translate"
             case .stop: return "Stop"
             case .new: return "New"
@@ -29,7 +30,7 @@ enum PopupFooter {
 
         var keys: [String] {
             switch self {
-            case .showText: return ["⌘", "I"]
+            case .showText, .hideText: return ["⌘", "I"]
             case .translate, .translateAgain, .openSystemSettings, .done, .retry: return ["⌘", "↩"]
             case .stop, .backToText: return ["esc"]
             case .new: return ["⌘", "N"]
@@ -45,23 +46,28 @@ enum PopupFooter {
     }
 
     /// Footer buttons, left to right. `isWide` is false under 720pt, where
-    /// Translate again keeps ⌘↩ but loses its button.
-    static func items(for state: PopupState, isOutputOnly: Bool, isWide: Bool = true) -> [Item] {
+    /// Translate again keeps ⌘↩ but loses its button. ⌘I leads the row: Show
+    /// text in the Output-only popup, and in the Popup, while a result is on
+    /// screen, Hide text or (`isOriginalHidden`) Show text.
+    static func items(
+        for state: PopupState, isOutputOnly: Bool, isOriginalHidden: Bool = false, isWide: Bool = true
+    ) -> [Item] {
         let showText: [Item] = isOutputOnly ? [Item(action: .showText, prominence: .plain)] : []
+        let toggleText = [Item(action: isOriginalHidden ? .showText : .hideText, prominence: .plain)]
         switch state {
         case .idle:
             return showText + [Item(action: .translate, prominence: .primary)]
         case .streaming:
-            return showText + [Item(action: .stop, prominence: .secondary)]
+            return (isOutputOnly ? showText : toggleText) + [Item(action: .stop, prominence: .secondary)]
         case .done:
             if isOutputOnly {
                 return showText + [Item(action: .copyAndClose, prominence: .primary)]
             }
             let again: [Item] = isWide ? [Item(action: .translateAgain, prominence: .secondary)] : []
-            return [Item(action: .new, prominence: .plain)] + again
+            return toggleText + [Item(action: .new, prominence: .plain)] + again
                 + [Item(action: .copyAndClose, prominence: .primary)]
         case .error(_, .some):
-            return isOutputOnly ? showText : [Item(action: .new, prominence: .plain)]
+            return isOutputOnly ? showText : toggleText + [Item(action: .new, prominence: .plain)]
         case .error(_, nil), .missingKey, .keyRejected:
             // Esc closes the Output-only popup, so it offers ⌘I instead.
             return isOutputOnly ? showText : [Item(action: .backToText, prominence: .plain)]

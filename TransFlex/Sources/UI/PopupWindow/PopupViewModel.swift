@@ -6,7 +6,12 @@ import OSLog
 final class PopupViewModel: ObservableObject {
     private static let logger = Logger(subsystem: "io.aiaz.transflex", category: "PopupViewModel")
 
-    @Published var state: PopupState = .idle
+    @Published var state: PopupState = .idle {
+        didSet {
+            // Hide text ends with the result it was hiding the Original for.
+            if !hasResultOnScreen { wantsOriginalHidden = false }
+        }
+    }
     @Published var inputText: String = "" {
         didSet {
             guard inputText != oldValue else { return }
@@ -34,6 +39,8 @@ final class PopupViewModel: ObservableObject {
     /// the place it was dragged to. The window controller ends the pin when
     /// the popup hides; nothing in the view model does.
     @Published private(set) var isPinned: Bool = false
+    /// Hide text was chosen for the result now on screen.
+    @Published private(set) var wantsOriginalHidden = false
     /// Natural height of the output content and the height it is given,
     /// reported by the view so the controller can grow the panel to fit.
     @Published private(set) var outputContentHeight: CGFloat = 0
@@ -137,12 +144,16 @@ final class PopupViewModel: ObservableObject {
         textBeforeImage = nil
     }
 
+    /// The open panel of ⌘⇧O; tests replace it.
+    var imageFilePicker: @MainActor () async -> ImageFilePicker.Picked? = { await ImageFilePicker.choose() }
+
     /// Opens NSOpenPanel asynchronously and attaches the picked image. The
     /// file-size byte count returned by the picker feeds into the 20 MB
     /// guard before any encode work happens.
     func chooseImageFile() {
+        showOriginalToAttach()
         Task { @MainActor in
-            guard let picked = await ImageFilePicker.choose() else { return }
+            guard let picked = await imageFilePicker() else { return }
             if let errorMessage = picked.errorMessage {
                 attachError = errorMessage
                 return
@@ -154,6 +165,7 @@ final class PopupViewModel: ObservableObject {
 
     /// ⌘⇧V: attach the clipboard image and translate it at once.
     func pasteImageAndTranslate() {
+        showOriginalToAttach()
         guard pasteImageFromClipboard() else { return }
         translate()
     }
@@ -256,6 +268,7 @@ final class PopupViewModel: ObservableObject {
     /// The Output-only popup's own text never becomes a Draft.
     func popupDidHide() {
         approvedSecretText = nil
+        wantsOriginalHidden = false
         if isStopped(textBeforeImage, presetID: selectedPresetID, sentAnyway: sentAnywayDraft) {
             textBeforeImage = nil
         }
@@ -344,6 +357,11 @@ final class PopupViewModel: ObservableObject {
                     }
                 }
                 guard self.translationSequence == sequence else { return }
+                if accumulated.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    // Nothing to read, copy or keep in History: a failure to retry.
+                    accumulated = ""
+                    throw EmptyTranslation()
+                }
                 self.state = .done(result: accumulated)
                 self.announcer.announce("Translation ready")
                 self.updateCost(model: preset.modelID, input: inputTokens, output: outputTokens, hadImage: imageInput != nil)
@@ -389,10 +407,10 @@ final class PopupViewModel: ObservableObject {
 
     /// Stop button and Esc while streaming.
     func stop() {
-        guard case .streaming(let received) = state else { return cancelStream() }
-        cancelStream()
-        guard !received.isEmpty else { return }
+        guard case .streaming(let received) = state, !received.isEmpty else { return cancelStream() }
+        // Set before cancelling: the result never leaves the screen, so Hide text holds.
         state = .done(result: received, stopped: true)
+        cancelStream()
         // Usage arrives with the last event, so a stopped run has no cost to show.
         costEstimate = nil
     }
@@ -570,7 +588,38 @@ final class PopupViewModel: ObservableObject {
         openAccessibilitySettingsAction()
     }
 
+    private var hasResultOnScreen: Bool {
+        switch state {
+        case .streaming, .done, .error(_, partial: .some): return true
+        default: return false
+        }
+    }
+
+    /// The Popup draws only its Translation column. A way of looking at the
+    /// Popup: the Draft, History and Copy are what they would be otherwise.
+    var isOriginalHidden: Bool { wantsOriginalHidden && !isOutputOnly && hasResultOnScreen }
+
+    var canHideOriginal: Bool { !isOutputOnly && hasResultOnScreen && !wantsOriginalHidden }
+
+    /// ⌘⇧V and ⌘⇧O: the image, and a message when there is none, show in
+    /// the Original column.
+    func showOriginalToAttach() {
+        wantsOriginalHidden = false
+    }
+
+    func hideOriginal() {
+        guard canHideOriginal else { return }
+        wantsOriginalHidden = true
+    }
+
+    /// ⌘I: brings back the Original column, hidden by Hide text or absent in
+    /// the Output-only popup.
     func showInput() {
+        if isOriginalHidden {
+            wantsOriginalHidden = false
+            requestInputFocus()
+            return
+        }
         guard isOutputOnly else { return }
         isOutputOnly = false
         popupSession = nil
@@ -584,6 +633,8 @@ final class PopupViewModel: ObservableObject {
     /// it never shows what the shortcut produced. `keepingDraft` comes from
     /// Keep last translation, timed from the Popup's own last hide.
     func openPopup(keepingDraft: Bool) {
+        // The popup may still be on screen: Welcome's last button, Translate again in History.
+        wantsOriginalHidden = false
         if isOutputOnly {
             let session = popupSession
             reset()
@@ -701,6 +752,11 @@ final class PopupViewModel: ObservableObject {
         costEstimate = CostFormat.tokens(input + output) + " · " + CostFormat.usd(cost)
     }
 
+}
+
+/// The stream ended without a word of translation.
+struct EmptyTranslation: LocalizedError {
+    var errorDescription: String? { "The provider returned an empty translation." }
 }
 
 /// The scroll view a height measurement comes from.

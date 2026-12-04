@@ -146,6 +146,12 @@ public final class PopupWindowController {
         return content.hitTest(content.superview?.convert(inWindow, from: nil) ?? inWindow)
     }
 
+    /// A mouse press as the panel sees it; tests cannot click.
+    func pressPanel(atTopLeftOffset point: NSPoint) {
+        panel.contentView?.layoutSubtreeIfNeeded()
+        panel.willPress(at: NSPoint(x: point.x, y: panel.frame.height - point.y))
+    }
+
     /// What the auto-dismisser does when another app comes forward; tests
     /// cannot activate one.
     func otherAppCameForward(bundleID: String?) {
@@ -165,6 +171,8 @@ public final class PopupWindowController {
         guard panel.isVisible else { return show() }
         // Only a pinned popup is visible without the keyboard.
         panel.makeKey()
+        // The shortcut asks for a place to type.
+        if viewModel?.isOriginalHidden == true { viewModel?.showInput() }
         if viewModel?.isOutputOnly == true {
             // No editor to focus: AppKit would ring the preset picker.
             panel.makeFirstResponder(nil)

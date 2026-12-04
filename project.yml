@@ -115,6 +115,11 @@ targets:
 schemes:
   TransFlex:
     build:
+      # XcodeGen 2.47+ otherwise writes "Match Run Destination", which builds
+      # only the arch of `-destination 'platform=macOS'` (arm64), so Release
+      # loses x86_64. The targets' settings keep Release universal and Debug
+      # on the active arch.
+      buildArchitectures: useTargetSettings
       targets:
         TransFlex: all
         TransFlexTests: [test]

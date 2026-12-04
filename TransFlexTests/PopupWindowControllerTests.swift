@@ -162,6 +162,24 @@ final class PopupWindowControllerTests: XCTestCase {
         XCTAssertFalse(controller.isPinned, "a pin lasts one open")
     }
 
+    func testHidingThePopupEndsHideText() async throws {
+        provider.scriptedEvents = [.textDelta("xin chào"), .stop(reason: .complete)]
+        controller.show()
+        let viewModel = try XCTUnwrap(controller.viewModelForTesting)
+        viewModel.inputText = "hello"
+        viewModel.translate()
+        try await waitUntil({ viewModel.state == .done(result: "xin chào") }, "translation done")
+        viewModel.hideOriginal()
+        XCTAssertTrue(viewModel.isOriginalHidden)
+
+        controller.hide()
+        controller.show()
+
+        XCTAssertEqual(viewModel.inputText, "hello", "the Draft is kept")
+        XCTAssertEqual(viewModel.state, .done(result: "xin chào"))
+        XCTAssertFalse(viewModel.isOriginalHidden, "hiding the Original lasts one open")
+    }
+
     func testToggleWhilePinnedClosesAndUnpins() {
         controller.show()
         controller.togglePin()
@@ -217,6 +235,30 @@ final class PopupWindowControllerTests: XCTestCase {
     /// without this the first press only focuses the panel and nothing moves.
     func testDragAreaTakesTheFirstClick() {
         XCTAssertTrue(WindowDragView().acceptsFirstMouse(for: nil))
+    }
+
+    /// A pinned popup rarely holds the keyboard, and with the Original
+    /// hidden it has no text field whose click would bring it.
+    func testAPressOnThePinnedPopupAsksForTheKeyboard() async throws {
+        let frame = showPinnedPopup()
+        let asked = controller.panelKeyRequests
+
+        controller.pressPanel(atTopLeftOffset: NSPoint(x: frame.width * 0.5, y: frame.height - 12))
+
+        XCTAssertEqual(controller.panelKeyRequests, asked + 1)
+    }
+
+    /// Dragging the popup aside must not take the keyboard from the app
+    /// the user is typing in.
+    func testAPressOnTheDragAreaLeavesTheKeyboardAlone() async throws {
+        let frame = showPinnedPopup()
+        let header = NSPoint(x: frame.width * 0.5, y: 22)
+        try await waitUntil({ self.controller.hitView(atTopLeftOffset: header) is WindowDragView }, "drag area")
+        let asked = controller.panelKeyRequests
+
+        controller.pressPanel(atTopLeftOffset: header)
+
+        XCTAssertEqual(controller.panelKeyRequests, asked)
     }
 
     /// The user pinned the popup to work in another app: Settings closing
@@ -414,6 +456,21 @@ final class PopupWindowControllerTests: XCTestCase {
         XCTAssertTrue(controller.isPinned)
         XCTAssertEqual(controller.panelFrame, frame, "a visible popup is not opened again")
         XCTAssertEqual(controller.viewModelForTesting?.inputText, "draft")
+    }
+
+    /// The Open shortcut asks for the keyboard to type: with the Original
+    /// hidden there would be nowhere to type.
+    func testPresetShortcutShowsTheOriginalOfAPinnedPopup() throws {
+        _ = showPinnedPopup()
+        let vm = try XCTUnwrap(controller.viewModelForTesting)
+        vm.state = .done(result: "Xin chào")
+        vm.hideOriginal()
+        XCTAssertTrue(vm.isOriginalHidden)
+
+        controller.openForPreset(id: preset.id)
+
+        XCTAssertFalse(vm.isOriginalHidden)
+        XCTAssertEqual(vm.state, .done(result: "Xin chào"))
     }
 
     func testPresetShortcutOpensAHiddenPopup() {

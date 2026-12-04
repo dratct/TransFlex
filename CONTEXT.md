@@ -12,7 +12,8 @@ failed midway, or the card for a failure the user must act on (Accessibility
 permission, missing or rejected key). Its other failures (nothing selected,
 offline, provider error before any text arrived) show in the banner window
 instead, unless a Replace Selection is still running: its capsule keeps the
-HUD, so the failure shows in the Output-only popup. ⌘I (Show Input) turns it into the Popup.
+HUD, so the failure shows in the Output-only popup. ⌘I (Show text) turns it
+into the Popup; in the Popup itself ⌘I is Hide text (see Rules).
 _Avoid_: quick popup, mini popup.
 
 **Translate Selection** — a per-preset shortcut that copies the selection in
@@ -24,6 +25,7 @@ and pastes the result over it; the popup appears only on failure.
 
 **Pin** — a state of the popup for one open: it stays when another app comes
 forward and keeps the place it was dragged to. Set with the Pin button or ⌘P.
+A click on it gives it the keyboard; dragging it does not.
 _Avoid_: sticky, always on top, lock.
 
 **Draft** — what the user typed or attached in the Popup and has not cleared.
@@ -118,5 +120,14 @@ _Avoid_: ignore, bypass, allow.
 - A Draft the Secret check would stop, and that was not sent with Send
   anyway, is not kept when the popup hides, whatever Keep last translation
   says: the card may be showing, or the user may be back in the text.
+- While a result is on screen in the Popup (streaming, done, or an error
+  with a partial result), Hide text ⌘I hides the Original column and Show
+  text ⌘I brings it back. Hiding is only a way of looking at the Popup: it
+  lasts until the result leaves the screen, the popup hides or is opened
+  afresh, or New, and it changes nothing in the Draft, History or what Copy
+  copies. Attaching an
+  image, or a preset's Open shortcut, shows the Original again.
+- A translation that ends with no text is a failure, shown like any other
+  with Retry: it is not copied, and not saved to History.
 - Settings and History are ordinary windows: they stay open when the user
   switches to another app, until the user closes them.

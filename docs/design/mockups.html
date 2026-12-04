@@ -330,9 +330,9 @@ figcaption b { color: var(--label); font-weight: 600; }
           <div class="half"><div class="lang">Original</div><div class="text dim">Please review the release notes before Friday and flag anything that blocks the launch. The QA sign-off is still pending on two items.</div></div>
           <div class="half out"><div class="lang">Translation</div><div class="text">Vui lòng xem lại ghi chú phát hành trước thứ Sáu và báo ngay những gì đang cản trở<span class="caret"></span></div></div>
         </div>
-        <div class="p-foot"><span class="meta"><span class="typing"><i></i><i></i><i></i></span>&nbsp;Translating…</span><span class="sp"></span><span class="btn">Stop<span class="kc"><i>esc</i></span></span></div>
+        <div class="p-foot"><span class="meta"><span class="typing"><i></i><i></i><i></i></span>&nbsp;Translating…</span><span class="sp"></span><span class="btn ghost">Hide text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn">Stop<span class="kc"><i>esc</i></span></span></div>
       </div>
-      <figcaption><b>Translating.</b> The source dims and locks only while text streams in. The seam between the columns fills with the accent as the translation grows, then settles back to the hairline with its spark. Stop is the only action and is not coloured: there is nothing to confirm.</figcaption>
+      <figcaption><b>Translating.</b> The source dims and locks only while text streams in. The seam between the columns fills with the accent as the translation grows, then settles back to the hairline with its spark. Stop is not coloured: there is nothing to confirm. Hide text is already there, for reading the translation as it arrives.</figcaption>
     </figure>
 
     <figure>
@@ -344,7 +344,7 @@ figcaption b { color: var(--label); font-weight: 600; }
             <div class="text">Vui lòng xem lại ghi chú phát hành trước thứ Sáu và báo ngay những gì đang cản trở việc ra mắt. Phần duyệt QA vẫn còn chờ ở hai mục.</div></div>
         </div>
         <div class="p-foot"><span class="meta"><b>0.8 s</b>· 96 tokens · $0.0004</span><span class="sp"></span>
-          <span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn">Translate again<span class="kc"><i>⌘</i><i>↩</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
+          <span class="btn ghost">Hide text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn">Translate again<span class="kc"><i>⌘</i><i>↩</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
         <span class="toast"><svg class="i s"><use href="#check"/></svg>Copied</span>
       </div>
       <figcaption><b>Done.</b> The source is still editable — fix a word and press ⌘↩. Copy &amp; Close names what happens; the toast holds for a beat before the popup hides.</figcaption>
@@ -359,9 +359,22 @@ figcaption b { color: var(--label); font-weight: 600; }
             <div class="text">Vui lòng xem lại ghi chú phát hành trước thứ Sáu và báo ngay những gì đang cản trở việc ra mắt. Phần duyệt QA vẫn còn chờ ở hai mục.</div></div>
         </div>
         <div class="p-foot"><span class="meta"><b>0.8 s</b>· 96 tokens · $0.0004</span><span class="sp"></span>
-          <span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn">Translate again<span class="kc"><i>⌘</i><i>↩</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
+          <span class="btn ghost">Hide text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn">Translate again<span class="kc"><i>⌘</i><i>↩</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
       </div>
       <figcaption><b>Pinned.</b> The Pin button (⌘P) fills with the accent and a Close button joins it. The popup stays while you work in another app and keeps the place you dragged it to. Anything that closes it ends the pin.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="popup" style="width:860px;height:470px">
+        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<span class="meta">gpt-6-luna</span><svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
+        <div class="sheet" style="justify-content:center">
+          <div class="half out" style="max-width:660px"><div class="lang">Translation</div>
+            <div class="text">Vui lòng xem lại ghi chú phát hành trước thứ Sáu và báo ngay những gì đang cản trở việc ra mắt. Phần duyệt QA vẫn còn chờ ở hai mục.</div></div>
+        </div>
+        <div class="p-foot"><span class="meta"><b>0.8 s</b>· 96 tokens · $0.0004</span><span class="sp"></span>
+          <span class="btn ghost">Show text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn">Translate again<span class="kc"><i>⌘</i><i>↩</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
+      </div>
+      <figcaption><b>Original hidden.</b> Hide text ⌘I, offered while a result is on screen, leaves the translation alone in the middle, at most 660 pt wide; the popup keeps its frame. Show text ⌘I brings the source back with the keyboard in it. New, closing the popup, the result leaving the screen, attaching an image (⌘⇧V, ⌘⇧O) or a preset’s Open shortcut ends it.</figcaption>
     </figure>
 
     <figure>
@@ -371,7 +384,7 @@ figcaption b { color: var(--label); font-weight: 600; }
           <div class="half" style="flex:0 0 38%"><div class="lang">Original</div><div class="text">Please review the release notes before Friday.</div></div>
           <div class="half out"><div class="lang">Translation</div><div class="text">Vui lòng xem lại ghi chú phát hành trước thứ Sáu.</div></div>
         </div>
-        <div class="p-foot"><span class="meta"><b>0.6 s</b></span><span class="sp"></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
+        <div class="p-foot"><span class="meta"><b>0.6 s</b></span><span class="sp"></span><span class="btn ghost">Hide text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
       </div>
       <figcaption><b>Narrow (under 720 pt).</b> The halves stack; the source keeps at most 38% of the height. Translate again stays on ⌘↩ without a button.</figcaption>
     </figure>
@@ -411,7 +424,7 @@ figcaption b { color: var(--label); font-weight: 600; }
         </div>
         <div class="strip"><svg class="i ic"><use href="#warn"/></svg><div class="tx"><b>OpenAI stopped the translation</b><span>Unsupported value: ‘temperature’ does not support 0.3 with this model.</span></div>
           <span class="btn primary">Retry<span class="kc"><i>⌘</i><i>↩</i></span></span></div>
-        <div class="p-foot"><span class="sp"></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span></div>
+        <div class="p-foot"><span class="sp"></span><span class="btn ghost">Hide text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span></div>
       </div>
       <figcaption><b>Failed midway.</b> The partial text stays in the sheet, marked incomplete; the error is a strip outside it with the provider’s own reason. Server errors (5xx) read “OpenAI is having trouble. Try again in a moment.”</figcaption>
     </figure>

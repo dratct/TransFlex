@@ -3,8 +3,11 @@ import XCTest
 
 /// DESIGN.md › Popup states: which buttons each state shows.
 final class PopupFooterTests: XCTestCase {
-    private func actions(_ state: PopupState, outputOnly: Bool = false, wide: Bool = true) -> [PopupFooter.Action] {
-        PopupFooter.items(for: state, isOutputOnly: outputOnly, isWide: wide).map(\.action)
+    private func actions(
+        _ state: PopupState, outputOnly: Bool = false, originalHidden: Bool = false, wide: Bool = true
+    ) -> [PopupFooter.Action] {
+        PopupFooter.items(for: state, isOutputOnly: outputOnly, isOriginalHidden: originalHidden, isWide: wide)
+            .map(\.action)
     }
 
     private func primaries(_ state: PopupState, outputOnly: Bool = false) -> [PopupFooter.Action] {
@@ -15,9 +18,9 @@ final class PopupFooterTests: XCTestCase {
 
     func testPopupStateTable() {
         XCTAssertEqual(actions(.idle), [.translate])
-        XCTAssertEqual(actions(.streaming(accumulated: "Xin")), [.stop])
-        XCTAssertEqual(actions(.done(result: "Xin chào")), [.new, .translateAgain, .copyAndClose])
-        XCTAssertEqual(actions(.error(message: "x", partial: "Xin")), [.new])
+        XCTAssertEqual(actions(.streaming(accumulated: "Xin")), [.hideText, .stop])
+        XCTAssertEqual(actions(.done(result: "Xin chào")), [.hideText, .new, .translateAgain, .copyAndClose])
+        XCTAssertEqual(actions(.error(message: "x", partial: "Xin")), [.hideText, .new])
         XCTAssertEqual(actions(.error(message: "x", partial: nil)), [.backToText])
         XCTAssertEqual(actions(.missingKey(providerID: "openai")), [.backToText])
         XCTAssertEqual(actions(Self.secretFound), [.sendAnyway, .backToText])
@@ -65,7 +68,36 @@ final class PopupFooterTests: XCTestCase {
     }
 
     func testNarrowDoneDropsTheTranslateAgainButton() {
-        XCTAssertEqual(actions(.done(result: "a"), wide: false), [.new, .copyAndClose])
+        XCTAssertEqual(actions(.done(result: "a"), wide: false), [.hideText, .new, .copyAndClose])
+    }
+
+    /// Hide text is offered only where a result is on screen, and turns into
+    /// Show text while the Original column is hidden.
+    func testResultStatesOfferHideTextThenShowText() {
+        let withResult: [PopupState] = [
+            .streaming(accumulated: "Xin"), .done(result: "Xin chào"), .error(message: "x", partial: "Xin"),
+        ]
+        for state in withResult {
+            XCTAssertEqual(actions(state).first, .hideText, "\(state)")
+            XCTAssertEqual(actions(state, originalHidden: true).first, .showText, "\(state)")
+            XCTAssertEqual(
+                Array(actions(state, originalHidden: true).dropFirst()), Array(actions(state).dropFirst()),
+                "hiding changes no other button: \(state)"
+            )
+            XCTAssertFalse(actions(state, outputOnly: true).contains(.hideText), "\(state)")
+        }
+        let withoutResult: [PopupState] = [
+            .idle, .error(message: "x", partial: nil), .missingKey(providerID: "openai"), Self.secretFound,
+        ]
+        for state in withoutResult {
+            XCTAssertFalse(actions(state).contains(.hideText), "\(state)")
+            XCTAssertFalse(actions(state).contains(.showText), "\(state)")
+        }
+        XCTAssertEqual(PopupFooter.Action.hideText.title, "Hide text")
+        XCTAssertEqual(PopupFooter.Action.hideText.keys, ["⌘", "I"])
+        XCTAssertEqual(
+            PopupFooter.items(for: .done(result: "a"), isOutputOnly: false).first?.prominence, .plain
+        )
     }
 
     func testOutputOnlyOffersShowTextAndNeverEscBackToText() {
