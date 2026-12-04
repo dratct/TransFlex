@@ -47,6 +47,15 @@ Trình quản lý clipboard có thể ghi lại những mục tồn tại ngắn
 
 Chỉ Translate selection và Replace selection dùng quyền này, để bấm <kbd>⌘</kbd> <kbd>C</kbd> và <kbd>⌘</kbd> <kbd>V</kbd> thay bạn trong app phía trước. Popup không cần quyền này.
 
+## Quyền Screen Recording
+
+Chỉ Translate area dùng quyền này, và chỉ sau khi bạn bấm phím tắt của nó. Lúc đó TransFlex chụp một ảnh tĩnh của mỗi màn hình, hiện ảnh ấy trong lúc bạn kéo chọn, và chỉ giữ lại vùng bạn kéo qua. Ngoài lúc đó không có gì được chụp, và các ảnh tĩnh không được lưu.
+
+- Preset bật **Reads images** gửi vùng đó tới provider dưới dạng ảnh.
+- Preset khác chỉ gửi phần chữ macOS đọc được trong vùng. Việc đọc chạy trên máy bạn, ảnh không rời khỏi máy, và phần chữ đi qua Secret check như mọi văn bản khác.
+
+macOS chỉ áp dụng quyền này sau khi thoát và mở lại TransFlex.
+
 ## Tự kiểm chứng
 
 TransFlex là mã nguồn mở. Mã nằm trên [GitHub](https://github.com/dratct/TransFlex).

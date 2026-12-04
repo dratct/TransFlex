@@ -155,6 +155,8 @@ Popup states (footer primary in **bold**):
 | error, partial received | partial text marked "incomplete" + `Notice` strip | Hide text ⌘I · New ⌘N · strip: **Retry ⌘↩** |
 | Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen, on New, when the popup hides or is opened afresh, on ⌘⇧V or ⌘⇧O (the image or its message shows in the Original) and on a preset's Open shortcut | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
 | pinned (any state above) | unchanged; header: Pin filled, Close ✕ added | unchanged |
+| reading text (Translate Area, Output-only popup) | the Translation column: the typing dots and "Reading text…" in `.secondary`; nothing has been sent | Stop esc (not prominent), which closes the popup |
+| Screen Recording needed (Translate Area, Output-only popup) | replaced by the permission card: "One permission needed", "<App> needs <pane> to see the area you select.", then three steps, the last "Choose **Quit & Reopen** when macOS asks, then press the shortcut again." The pane is "Screen & System Audio Recording" on macOS 15 and later, "Screen Recording" on macOS 14. No confirmed state: macOS applies the grant only after Quit & Reopen | **Open System Settings ⌘↩** |
 
 The Output-only popup shows only the Translation half and adds Show text ⌘I.
 Its failures use the banner window, never an Output-only popup with an empty
@@ -193,7 +195,7 @@ the popup for this open. A pinned popup:
   popup on the next open;
 - shows a Close button (✕), because Esc may stop a stream or go back to the
   text instead of closing;
-- refuses Translate Selection (see Translate Selection) and is left alone by
+- refuses Translate Selection and Translate Area (see each) and is left alone by
   Replace Selection, whose failures use the banner window. Two things still
   show in a pinned popup: the Accessibility permission card, and the error
   after Open Popup is pressed on the Replace banner;
@@ -232,6 +234,38 @@ the Secret check stops: the banner would be gone before the user could choose.
 While the popup is pinned the shortcut copies nothing and the same banner
 says "The popup is pinned" / "Unpin it to translate a new selection." (no
 Retry). During a Replace run it only beeps, so the capsule stays.
+
+## Translate Area
+
+The shortcut hides an unpinned popup, then freezes every display: each shows
+a still of itself from the moment of the press, under 40% black, with a
+crosshair pointer. The dragged rectangle shows undimmed with a 1 pt white
+border and stays on the display where the drag started. Releasing translates
+that area. Esc, a release under 8 × 8 pt, ⌘Tab or a display change closes the
+overlay and nothing is sent. Esc, a small release and a finished drag give the
+keyboard back to the app that was in front; ⌘Tab leaves it where the user sent
+it.
+
+A preset that reads images sends the area to the model, and the Output-only
+popup shows the result. Any other preset reads the text on this Mac first: the
+popup shows "Reading text…" with Stop, then translates that text as Translate
+Selection would, Secret check included. A preset chosen meanwhile, in the
+picker or with its Choose shortcut, is the one that translates it. ⌘I shows the text that was read,
+editable, or the area as an attached image.
+
+Failures use the Translate Selection banner window and timing:
+"No text found" / "Select an area with text in it." (no Retry; nothing sent);
+"Couldn't capture the screen" with the reason and Retry, which runs the
+shortcut again; "Couldn't read the text" with the reason (no Retry). A provider failure before
+any text has Retry, which sends the same area again without a new capture.
+Without the Screen Recording permission nothing is captured and the
+Output-only popup shows its card (see the popup states).
+
+While the popup is pinned no overlay opens and the banner says "The popup is
+pinned" / "Unpin it to translate an area." (no Retry). During a Replace run,
+or while another Translate Area is selecting or reading, it only beeps. While
+the overlay is up, Translate Selection and Replace Selection only beep too:
+TransFlex is in front then, so there is no selection of theirs to copy.
 
 ## History
 

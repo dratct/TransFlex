@@ -9,7 +9,7 @@ _Avoid_: main window, translator window.
 **Output-only popup** — the same panel showing only the result of a
 Translate Selection or Translate Area shortcut, the partial result of a translation that
 failed midway, or the card for a failure the user must act on (Accessibility
-permission, missing or rejected key). Its other failures (nothing selected,
+or Screen Recording permission, missing or rejected key). Its other failures (nothing selected,
 offline, provider error before any text arrived) show in the banner window
 instead, unless a Replace Selection is still running: its capsule keeps the
 HUD, so the failure shows in the Output-only popup. ⌘I (Show text) turns it
@@ -72,6 +72,7 @@ _Avoid_: ignore, bypass, allow.
   unpinned and at its usual place.
 - While the popup is pinned, Translate Selection is refused: nothing is
   copied, the pinned content stays, and a banner says to unpin first.
+  Translate Area is refused the same way: the screen does not freeze.
 - While the popup is pinned, Replace Selection runs as if no popup were open
   and reports a failure through its notice. The pinned content changes only
   for the Accessibility permission card, or when the user presses Open Popup
@@ -117,6 +118,16 @@ _Avoid_: ignore, bypass, allow.
   Popup still needs Reads images.
 - Translate Area shows the screen as it was when the shortcut was pressed,
   so a menu, a tooltip or a video frame stays put while the user drags.
+- While a Replace Selection runs, or another Translate Area is still
+  selecting or reading, Translate Area only beeps. While the screen is
+  frozen for a selection, Translate Selection and Replace Selection only beep.
+- A preset chosen while Translate Area reads the text is the one that
+  translates it.
+- When macOS reads no text in the area, the user is told so and nothing is
+  sent.
+- Translate Area needs macOS's Screen Recording permission. Without it
+  nothing is captured and the Output-only popup asks for it; macOS applies
+  the permission only after it quits and reopens TransFlex.
 - After a partial result the popup offers Retry, which translates the whole
   source again; it never sends the partial result as new source.
 - The Secret check covers text only, never an image; it is skipped for an

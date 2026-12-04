@@ -11,15 +11,22 @@ description: Mọi phím tắt trong TransFlex, và cách đổi chúng.
 
 ## Phím tắt của từng preset
 
-Mỗi preset có thể có ba phím tắt riêng. Chưa phím nào được đặt sẵn; bạn tự ghi phím ở **Settings → Presets**, mục **Shortcuts**:
+Mỗi preset có thể có bốn phím tắt riêng. Chưa phím nào được đặt sẵn; bạn tự ghi phím ở **Settings → Presets**, mục **Shortcuts**:
 
 | Phím tắt | Tác dụng |
 |---|---|
 | **Choose this preset** | Chọn preset này cho Popup, và mở Popup nếu đang ẩn. |
 | **Translate selection** | Copy đoạn bạn đang chọn trong app phía trước và hiện bản dịch trong một cửa sổ nhỏ. |
 | **Replace selection** | Dịch đoạn đang chọn rồi dán bản dịch đè lên. Popup không mở. |
+| **Translate area** | Đóng băng màn hình để bạn kéo chọn một phần bất kỳ, rồi hiện bản dịch của vùng đó trong một cửa sổ nhỏ. |
 
-Translate selection và Replace selection cần quyền Accessibility; TransFlex sẽ xin quyền ở lần dùng đầu. Xem [Xử lý sự cố](/vi/docs/troubleshooting/).
+Translate selection và Replace selection cần quyền Accessibility; TransFlex sẽ xin quyền ở lần dùng đầu. Xem [Xử lý sự cố](/vi/docs/troubleshooting/). Translate area thì cần quyền Screen Recording; xem [Quyền riêng tư](/vi/docs/privacy/).
+
+### Translate area, từng bước
+
+1. Bấm phím tắt. Mọi màn hình đứng yên và tối đi.
+2. Kéo chọn phần cần dịch. <kbd>Esc</kbd> để huỷ.
+3. Cửa sổ nhỏ hiện bản dịch. Với preset không đọc ảnh, trước đó nó ghi **Reading text…** trong lúc máy bạn đọc chữ trong vùng.
 
 ### Replace selection, từng bước
 
@@ -38,7 +45,7 @@ Mỗi phím tắt chỉ thuộc về một việc: ghi một phím đã có ch�
 | <kbd>⌘</kbd> <kbd>⏎</kbd> | Dịch. Khi đã có kết quả: dịch lại đúng đoạn đó. |
 | <kbd>⌘</kbd> <kbd>C</kbd> | Khi đang có kết quả: copy kết quả rồi đóng Popup. |
 | <kbd>⌘</kbd> <kbd>N</kbd> | Mới: xoá văn bản, ảnh và kết quả. |
-| <kbd>⌘</kbd> <kbd>I</kbd> | Ở cửa sổ nhỏ của Translate selection: hiện cả văn bản gốc. |
+| <kbd>⌘</kbd> <kbd>I</kbd> | Ở cửa sổ nhỏ của Translate selection hoặc Translate area: hiện cả văn bản gốc. |
 | <kbd>⌘</kbd> <kbd>P</kbd> | Ghim hoặc bỏ ghim Popup. Popup đã ghim vẫn mở khi bạn chuyển app, và kéo được bằng phần đầu cửa sổ. |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>V</kbd> | Dán ảnh từ clipboard và dịch luôn. |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>O</kbd> | Chọn một file ảnh. |
