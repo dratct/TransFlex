@@ -50,8 +50,13 @@ first request of each new executable took about 41 s.
 
 - TransFlex asks for a second permission, Screen Recording, besides
   Accessibility. Apple's sample code says the app must be relaunched after
-  the grant. macOS 15 shows a recurring alert to apps that capture without
-  the system picker; whether macOS 26 and 27 still do is not known.
+  the grant. macOS 15 and later show a recurring alert to apps that capture
+  without the system picker ("bypass the system private window picker").
+  macOS 27.2.1 showed it at TransFlexDev's first capture after the grant
+  (2026-12-04), and the alert ended the selection on screen; after Allow,
+  later captures ran without it. How often it comes back is not documented
+  for macOS 26 or 27; the 15.1 release notes say apps used regularly see it
+  less often.
 - The OCR route carries Vision's limits: lines come back one per visual
   line, icons can be read as stray characters, and the first OCR after an
   install may take tens of seconds.

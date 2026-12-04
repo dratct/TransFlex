@@ -56,6 +56,8 @@ Only Translate area uses it, and only after you press its shortcut. TransFlex th
 
 macOS applies the permission only after it quits and reopens TransFlex.
 
+On macOS 15 and later, macOS also asks whether TransFlex may “bypass the system private window picker and directly access your screen and audio”: at the first capture after you turn the permission on, and again from time to time. Choose **Allow**. The alert ends the selection on screen, so press the shortcut again. macOS asks because TransFlex captures the screen without the macOS window picker, which can pick a whole window, app or display but not an area.
+
 ## Check it yourself
 
 TransFlex is open source. The code is on [GitHub](https://github.com/dratct/TransFlex).
