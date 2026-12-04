@@ -50,12 +50,16 @@ final class AreaSelectionOverlay {
                 self?.finish(rect.map { Selection(rect: $0, snapshot: snapshot) })
             }
             panel.selectionView.onPress = { [weak self] in self?.endHints() }
+            panel.selectionView.onHintShown = { [weak self, weak panel] in
+                guard let panel else { return }
+                self?.hideHints(except: panel)
+            }
             panel.orderFrontRegardless()
             panels.append(panel)
         }
         let start = AreaSelectionHint.start(mouse: mouse, displays: snapshots.map(\.frame))
-        let keyPanel = panels[start.index]
-        keyPanel.selectionView.showHint(at: start.point)
+        let keyPanel = panels[start?.index ?? 0]
+        if let start { keyPanel.selectionView.showHint(at: start.point) }
         keyPanel.makeKeyAndOrderFront(nil)
         keyPanel.makeFirstResponder(keyPanel.selectionView)
         NSCursor.crosshair.set()
@@ -75,6 +79,11 @@ final class AreaSelectionOverlay {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.finish(nil) }
         })
+    }
+
+    /// The hint has come onto `shown`'s display: one display shows it at a time.
+    private func hideHints(except shown: AreaSelectionPanel) {
+        for panel in panels where panel !== shown { panel.selectionView.hideHint() }
     }
 
     /// A drag has started: no display shows the hint again.
@@ -142,6 +151,9 @@ final class AreaSelectionView: NSView {
     /// The press that starts a drag, so the overlay can end the hint on every
     /// display.
     var onPress: (() -> Void)?
+    /// The hint has just come onto this display, so the overlay can take it
+    /// off the others.
+    var onHintShown: (() -> Void)?
     /// False once a drag has started on any display: the hint does not come back.
     var hintsAllowed = true
     /// Where the guide lines cross, or nil while the hint is hidden.
@@ -247,7 +259,9 @@ final class AreaSelectionView: NSView {
 
     private func followPointer(_ event: NSEvent) {
         guard dragStart == nil else { return }
+        let wasShown = hintIsShown
         showHint(at: clamped(convert(event.locationInWindow, from: nil)))
+        if hintIsShown, !wasShown { onHintShown?() }
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -356,8 +370,12 @@ final class AreaSelectionView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if let point = guidesCrossing {
-            // Half a point off the pixel grid, so a 1 pt line is not smeared over two.
-            let x = floor(point.x) + 0.5, y = floor(point.y) + 0.5
+            // On the centre of the pointer's own pixels, so a 1 pt line is not
+            // smeared over two. macOS puts a pointer at whole y in the row
+            // below it (a display's top row is y == maxY), and at whole x in
+            // the column to its right. Kept on the display at its edges.
+            let x = min(floor(point.x), bounds.maxX - 1) + 0.5
+            let y = max(ceil(point.y), bounds.minY + 1) - 0.5
             let guides = CGMutablePath()
             guides.move(to: CGPoint(x: bounds.minX, y: y))
             guides.addLine(to: CGPoint(x: bounds.maxX, y: y))

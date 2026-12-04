@@ -59,18 +59,16 @@ enum AreaSelectionHint {
         )
     }
 
-    /// The display the pointer is on, its top and right edges included, or the
-    /// first one; and the pointer in that display's own points. `mouse` and
-    /// `displays` are AppKit global coordinates; `displays` is never empty.
-    static func start(mouse: CGPoint, displays: [CGRect]) -> (index: Int, point: CGPoint) {
-        let index = displays.firstIndex {
-            mouse.x >= $0.minX && mouse.x <= $0.maxX && mouse.y >= $0.minY && mouse.y <= $0.maxY
-        } ?? 0
+    /// The display the pointer is on and the pointer in that display's own
+    /// points, or nil when it is on none of them (a display the capture skipped
+    /// has no frame here). An edge belongs where macOS puts the pointer: a
+    /// display has its left column and its top row (y == maxY), not x == maxX
+    /// or y == minY. `mouse` and `displays` are AppKit global coordinates.
+    static func start(mouse: CGPoint, displays: [CGRect]) -> (index: Int, point: CGPoint)? {
+        guard let index = displays.firstIndex(where: {
+            mouse.x >= $0.minX && mouse.x < $0.maxX && mouse.y > $0.minY && mouse.y <= $0.maxY
+        }) else { return nil }
         let frame = displays[index]
-        let point = CGPoint(
-            x: min(max(mouse.x, frame.minX), frame.maxX) - frame.minX,
-            y: min(max(mouse.y, frame.minY), frame.maxY) - frame.minY
-        )
-        return (index, point)
+        return (index, CGPoint(x: mouse.x - frame.minX, y: mouse.y - frame.minY))
     }
 }

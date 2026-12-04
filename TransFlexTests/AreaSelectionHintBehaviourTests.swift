@@ -4,7 +4,7 @@ import XCTest
 
 /// What the Translate Area hint promises, read from the layers one display of
 /// the overlay draws and from the callbacks it makes. Rendering, real event
-/// delivery and two physical displays are checked in the running app instead.
+/// delivery and several physical displays are beyond these tests.
 /// The view has no window here, so event locations are its own points (y runs up).
 @MainActor
 final class AreaSelectionHintBehaviourTests: XCTestCase {
@@ -190,11 +190,11 @@ final class AreaSelectionHintBehaviourTests: XCTestCase {
         let main = CGRect(x: 0, y: 0, width: 1512, height: 982)
         let side = CGRect(x: -2560, y: -300, width: 2560, height: 1440)
         let onSide = AreaSelectionHint.start(mouse: CGPoint(x: -2000, y: -100), displays: [main, side])
-        XCTAssertEqual(onSide.index, 1)
-        XCTAssertEqual(onSide.point, CGPoint(x: 560, y: 200))
+        XCTAssertEqual(onSide?.index, 1)
+        XCTAssertEqual(onSide?.point, CGPoint(x: 560, y: 200))
         let onMain = AreaSelectionHint.start(mouse: CGPoint(x: 700, y: 400), displays: [main, side])
-        XCTAssertEqual(onMain.index, 0)
-        XCTAssertEqual(onMain.point, CGPoint(x: 700, y: 400))
+        XCTAssertEqual(onMain?.index, 0)
+        XCTAssertEqual(onMain?.point, CGPoint(x: 700, y: 400))
     }
 
     // MARK: - What stays as it was

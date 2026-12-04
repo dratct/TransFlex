@@ -62,7 +62,58 @@ final class AreaSelectionViewTests: XCTestCase {
         XCTAssertFalse(view.hintIsShown)
     }
 
+    func testTheHintAppearingOnADisplayTellsTheOverlayOnce() {
+        var appearances = 0
+        view.onHintShown = { appearances += 1 }
+        view.mouseEntered(with: Self.crossing(.mouseEntered, at: CGPoint(x: 50, y: 60)))
+        view.mouseMoved(with: Self.mouse(.mouseMoved, at: CGPoint(x: 70, y: 80)))
+        XCTAssertEqual(appearances, 1, "once as the hint appears, not on every move")
+
+        view.mouseExited(with: Self.crossing(.mouseExited, at: CGPoint(x: 0, y: 80)))
+        view.mouseEntered(with: Self.crossing(.mouseEntered, at: CGPoint(x: 0, y: 80)))
+        XCTAssertEqual(appearances, 2)
+
+        view.hintsAllowed = false
+        view.hideHint()
+        view.mouseMoved(with: Self.mouse(.mouseMoved, at: CGPoint(x: 90, y: 100)))
+        XCTAssertEqual(appearances, 2, "no hint, nothing to tell")
+    }
+
+    func testTheGuideLinesRunThroughThePointersOwnPixels() {
+        // macOS puts a pointer at y = 426 in the pixel row from 425 up to 426,
+        // and one at x = 300 in the column from 300 to 301.
+        view.showHint(at: CGPoint(x: 300, y: 426))
+        XCTAssertEqual(guideLines()?.x, 300.5)
+        XCTAssertEqual(guideLines()?.y, 425.5)
+    }
+
+    func testOnTheEdgesTheGuideLinesStayOnTheDisplay() {
+        view.showHint(at: CGPoint(x: 800, y: 500))
+        XCTAssertEqual(guideLines()?.x, 799.5)
+        XCTAssertEqual(guideLines()?.y, 499.5)
+
+        view.showHint(at: CGPoint(x: 0, y: 0))
+        XCTAssertEqual(guideLines()?.x, 0.5)
+        XCTAssertEqual(guideLines()?.y, 0.5)
+    }
+
     // MARK: - Helpers
+
+    /// Where the shown dashed lines run: the vertical one's x and the horizontal one's y.
+    private func guideLines() -> (x: CGFloat, y: CGFloat)? {
+        guard let path = view.layer?.sublayers?
+            .compactMap({ $0 as? CAShapeLayer })
+            .first(where: { $0.lineDashPattern != nil && !$0.isHidden })?.path else { return nil }
+        var points: [CGPoint] = []
+        path.applyWithBlock { points.append($0.pointee.points[0]) }
+        var x: CGFloat?, y: CGFloat?
+        for i in stride(from: 0, to: points.count - 1, by: 2) {
+            let (a, b) = (points[i], points[i + 1])
+            if a.x == b.x { x = a.x } else if a.y == b.y { y = a.y }
+        }
+        guard let x, let y else { return nil }
+        return (x, y)
+    }
 
     private static func mouse(_ type: NSEvent.EventType, at point: CGPoint) -> NSEvent {
         NSEvent.mouseEvent(
