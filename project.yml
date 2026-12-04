@@ -54,6 +54,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
         NSPrincipalClass: NSApplication
+        NSScreenCaptureUsageDescription: "TransFlex reads the part of the screen you select so it can translate it."
     configFiles:
       Debug: Config/Signing.xcconfig
       Release: Config/Signing.xcconfig
