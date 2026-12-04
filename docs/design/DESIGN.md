@@ -63,6 +63,10 @@ Terms (Popup, Output-only popup, Draft…) are defined in [`CONTEXT.md`](../../C
 - Accent is used for: the one prominent button of a state, focus rings,
   selection, toggles, and the result pane's 2pt leading rule.
   Never for small text: dark `accent` on `surface` is 3.6:1.
+- One fixed use: the Translate Area hint is filled with the dark `accent`
+  value (#0E8466) whatever the system accent, because white text clears
+  4.5:1 on it (4.66:1) and not on every accent a user can pick (blue 4.0:1,
+  graphite 3.4:1, yellow 1.6:1).
 - The popup material is near-opaque (94% light, 93% dark) because text sits
   on it directly; with Reduce transparency it is fully opaque `surface`.
 - `danger` is only for destructive buttons (Delete All) and the error icon.
@@ -240,8 +244,11 @@ Retry). During a Replace run it only beeps, so the capsule stays.
 The shortcut hides an unpinned popup, then freezes every display: each shows
 a still of itself from the moment of the press, under 40% black, with a
 crosshair pointer. Until the button goes down, the display with the pointer
-also shows a hint beside it: a dark rounded label, "Drag over the text to
-translate" over "Esc to cancel", 12 pt above and to the left of the pointer
+also shows a hint beside it: a label filled in TransFlex green (#0E8466) with
+a 1.5 pt white border at 90% and a soft shadow, so it stands out on a dark
+still and a light one alike. It reads "Drag a box around the text" (13 pt
+semibold) over "Release to translate · esc to cancel" (12 pt), with esc on a
+keycap. It sits 12 pt above and to the left of the pointer
 (to its right near the left edge, below it near the top), and two 1 pt dashed
 guide lines, white and black dashes in turn, across the whole display through
 the pointer. Both follow the pointer, move to the display it enters, and go

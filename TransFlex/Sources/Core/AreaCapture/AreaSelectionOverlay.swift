@@ -169,6 +169,7 @@ final class AreaSelectionView: NSView {
     private let hintLayer = CALayer()
     private let hintTitleLayer = CATextLayer()
     private let hintDetailLayer = CATextLayer()
+    private let hintKeyLayer = CALayer()
     private var dragStart: CGPoint?
     private var selection: CGRect? {
         didSet { redrawSelection() }
@@ -195,7 +196,7 @@ final class AreaSelectionView: NSView {
             options: [.cursorUpdate, .mouseMoved, .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
             owner: self
         ))
-        setAccessibilityHelp("\(Self.hintTitle). \(Self.hintDetail).")
+        setAccessibilityHelp("\(Self.hintTitle). Release to translate. Esc to cancel.")
         redrawSelection()
     }
 
@@ -325,10 +326,17 @@ final class AreaSelectionView: NSView {
 
     // MARK: - Hint
 
-    private static let hintTitle = "Drag over the text to translate"
-    private static let hintDetail = "Esc to cancel"
-    private static let hintPadding = CGSize(width: 10, height: 6)
-    private static let hintLineGap: CGFloat = 2
+    private static let hintTitle = "Drag a box around the text"
+    private static let hintDetail = "Release to translate · esc to cancel"
+    /// Shown on a keycap.
+    private static let hintKey = "esc"
+    private static let hintPadding = CGSize(width: 12, height: 8)
+    private static let hintLineGap: CGFloat = 4
+    /// How far the keycap reaches past "esc", and the extra room on both sides of it.
+    private static let hintKeyInset: CGFloat = 4
+    /// TransFlex green, fixed rather than the system accent: white text clears
+    /// 4.5:1 on it, and not on every accent a user can pick (yellow, graphite).
+    private static let hintFill = NSColor(srgbRed: 0x0E / 255, green: 0x84 / 255, blue: 0x66 / 255, alpha: 1)
 
     private func setUpHint() {
         for (guides, color, phase) in [(darkGuidesLayer, NSColor.black, CGFloat(6)), (lightGuidesLayer, .white, 0)] {
@@ -340,16 +348,41 @@ final class AreaSelectionView: NSView {
             layer?.addSublayer(guides)
         }
         let title = NSAttributedString(string: Self.hintTitle, attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: NSColor.white,
+            .font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.white,
         ])
-        let detail = NSAttributedString(string: Self.hintDetail, attributes: [
-            .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white.withAlphaComponent(0.7),
+        let detail = NSMutableAttributedString(string: Self.hintDetail, attributes: [
+            .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.white,
         ])
+        let key = (Self.hintDetail as NSString).range(of: Self.hintKey)
+        let inset = Self.hintKeyInset
+        let keyFont = NSFont.systemFont(ofSize: 10.5, weight: .medium)
+        detail.addAttribute(.font, value: keyFont, range: key)
+        // Widen the spaces either side of the key, so its cap clears the dot and "to".
+        for space in [key.location - 1, NSMaxRange(key)] {
+            detail.addAttribute(.kern, value: inset, range: NSRange(location: space, length: 1))
+        }
         let titleSize = title.size(), detailSize = detail.size()
         let padding = Self.hintPadding
         hintTitleLayer.string = title
         hintDetailLayer.string = detail
         hintDetailLayer.frame = CGRect(origin: CGPoint(x: padding.width, y: padding.height), size: detailSize)
+        let line = CTLineCreateWithAttributedString(detail)
+        let keyStart = CTLineGetOffsetForStringIndex(line, key.location, nil)
+        let keyEnd = CTLineGetOffsetForStringIndex(line, NSMaxRange(key), nil)
+        var ascent: CGFloat = 0
+        _ = CTLineGetTypographicBounds(line, &ascent, nil, nil)
+        // The text layer draws the line from its top, so the baseline sits `ascent` below it.
+        // Centre the cap on the lowercase letters, which fill only the x-height above it.
+        let baseline = padding.height + detailSize.height - ascent
+        let keyHeight = ceil(keyFont.ascender - keyFont.descender)
+        hintKeyLayer.frame = CGRect(
+            x: padding.width + keyStart - inset, y: baseline + keyFont.xHeight / 2 - keyHeight / 2,
+            width: keyEnd - keyStart + 2 * inset, height: keyHeight
+        ).integral // whole points, so its 1 pt border is not split across two pixels
+        hintKeyLayer.backgroundColor = NSColor.white.withAlphaComponent(0.22).cgColor
+        hintKeyLayer.borderColor = NSColor.white.withAlphaComponent(0.28).cgColor
+        hintKeyLayer.borderWidth = 1
+        hintKeyLayer.cornerRadius = hintKeyLayer.frame.height / 2
         hintTitleLayer.frame = CGRect(
             origin: CGPoint(x: padding.width, y: padding.height + detailSize.height + Self.hintLineGap), size: titleSize
         )
@@ -358,8 +391,17 @@ final class AreaSelectionView: NSView {
             width: ceil(max(titleSize.width, detailSize.width) + 2 * padding.width),
             height: ceil(titleSize.height + Self.hintLineGap + detailSize.height + 2 * padding.height)
         )
-        hintLayer.backgroundColor = NSColor.black.withAlphaComponent(0.78).cgColor
-        hintLayer.cornerRadius = 8
+        hintLayer.backgroundColor = Self.hintFill.cgColor
+        hintLayer.cornerRadius = 10
+        // The white edge keeps the label apart from a dark still; the shadow, from a light one.
+        hintLayer.borderColor = NSColor.white.withAlphaComponent(0.9).cgColor
+        hintLayer.borderWidth = 1.5
+        hintLayer.shadowColor = NSColor.black.cgColor
+        hintLayer.shadowOpacity = 0.45
+        hintLayer.shadowRadius = 12
+        hintLayer.shadowOffset = CGSize(width: 0, height: -8)
+        hintLayer.shadowPath = CGPath(roundedRect: hintLayer.bounds, cornerWidth: 10, cornerHeight: 10, transform: nil)
+        hintLayer.addSublayer(hintKeyLayer)
         hintLayer.addSublayer(hintTitleLayer)
         hintLayer.addSublayer(hintDetailLayer)
         layer?.addSublayer(hintLayer)

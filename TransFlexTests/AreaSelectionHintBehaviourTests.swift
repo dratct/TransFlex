@@ -17,13 +17,53 @@ final class AreaSelectionHintBehaviourTests: XCTestCase {
 
     // MARK: - The label
 
-    func testTheLabelReadsDragOverTheTextThenEscToCancel() {
+    func testTheLabelSaysToDragABoxAndWhatReleaseAndEscDo() {
         view.showHint(at: CGPoint(x: 400, y: 250))
-        let lines = hintLayer.sublayers?.compactMap { $0 as? CATextLayer }
-            .sorted { $0.frame.minY > $1.frame.minY } // top line first: y runs up
-            .map { ($0.string as? NSAttributedString)?.string ?? $0.string as? String } ?? []
-        XCTAssertEqual(lines, ["Drag over the text to translate", "Esc to cancel"])
-        XCTAssertEqual(view.accessibilityHelp(), "Drag over the text to translate. Esc to cancel.")
+        let lines = textLines.map { ($0.string as? NSAttributedString)?.string ?? $0.string as? String }
+        XCTAssertEqual(lines, ["Drag a box around the text", "Release to translate · esc to cancel"])
+        XCTAssertEqual(view.accessibilityHelp(), "Drag a box around the text. Release to translate. Esc to cancel.")
+    }
+
+    /// Fixed, not the system accent: white text is unreadable on some of those
+    /// (yellow, graphite), and the dimmed still behind it may be dark or light.
+    func testTheLabelIsTransFlexGreenWithAWhiteBorder() throws {
+        // In light appearance the AccentColor asset is #0F7A5F, so a label that took the
+        // asset instead of the fixed green would fail here even on a Mac set to dark mode.
+        NSAppearance(named: .aqua)!.performAsCurrentDrawingAppearance {
+            view = AreaSelectionView(image: Self.image(width: 8, height: 5), size: size)
+        }
+        view.showHint(at: CGPoint(x: 400, y: 250))
+        let fill = try XCTUnwrap(hintLayer.backgroundColor.flatMap { NSColor(cgColor: $0)?.usingColorSpace(.sRGB) })
+        XCTAssertEqual(fill.redComponent * 255, 0x0E, accuracy: 0.5)
+        XCTAssertEqual(fill.greenComponent * 255, 0x84, accuracy: 0.5)
+        XCTAssertEqual(fill.blueComponent * 255, 0x66, accuracy: 0.5)
+        XCTAssertEqual(fill.alphaComponent, 1)
+        XCTAssertEqual(hintLayer.borderWidth, 1.5)
+        let border = try XCTUnwrap(hintLayer.borderColor.flatMap { NSColor(cgColor: $0)?.usingColorSpace(.sRGB) })
+        XCTAssertEqual(border.redComponent, 1, accuracy: 0.01)
+        XCTAssertEqual(border.greenComponent, 1, accuracy: 0.01)
+        XCTAssertEqual(border.blueComponent, 1, accuracy: 0.01)
+        XCTAssertEqual(border.alphaComponent, 0.9, accuracy: 0.01)
+    }
+
+    func testTheEscKeycapSitsBehindTheWordEscAndClearOfItsNeighbours() throws {
+        view.showHint(at: CGPoint(x: 400, y: 250))
+        let detail = try XCTUnwrap(textLines.last)
+        let text = try XCTUnwrap(detail.string as? NSAttributedString)
+        let keycap = try XCTUnwrap(hintLayer.sublayers?.first { !($0 is CATextLayer) })
+        let line = CTLineCreateWithAttributedString(text)
+        let characters = text.string as NSString
+        func x(_ index: Int) -> CGFloat { detail.frame.minX + CTLineGetOffsetForStringIndex(line, index, nil) }
+        let esc = characters.range(of: "esc")
+        let dot = characters.range(of: "·")
+        let nextWord = characters.range(of: "to cancel")
+        XCTAssertLessThan(keycap.frame.minX, x(esc.location), "starts before the e")
+        XCTAssertGreaterThan(keycap.frame.maxX, x(NSMaxRange(esc)), "ends after the c")
+        XCTAssertGreaterThan(keycap.frame.minX, x(NSMaxRange(dot)), "clear of the dot")
+        XCTAssertLessThan(keycap.frame.maxX, x(nextWord.location), "clear of the next word")
+        XCTAssertLessThan(keycap.frame.minY, detail.frame.maxY)
+        XCTAssertGreaterThan(keycap.frame.maxY, detail.frame.minY)
+        XCTAssertEqual(keycap.cornerRadius, keycap.frame.height / 2, "a capsule, like KeyHint")
     }
 
     func testTheLabelSitsAboveAndLeftOfThePointer() {
@@ -253,6 +293,10 @@ final class AreaSelectionHintBehaviourTests: XCTestCase {
     // MARK: - Helpers
 
     private var hintLayer: CALayer { Self.hintLayer(of: view) }
+    /// The label's text layers, top line first (y runs up).
+    private var textLines: [CATextLayer] {
+        (hintLayer.sublayers ?? []).compactMap { $0 as? CATextLayer }.sorted { $0.frame.minY > $1.frame.minY }
+    }
 
     private static func hintLayer(of view: AreaSelectionView) -> CALayer {
         view.layer!.sublayers!.first { $0.sublayers?.contains { $0 is CATextLayer } == true }!
