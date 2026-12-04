@@ -4,7 +4,7 @@ This tutorial gets TransFlex running locally and performs the first translation.
 
 ## 1. Install Prerequisites
 
-TransFlex requires macOS 13+, Xcode with Command Line Tools, and XcodeGen.
+TransFlex requires macOS 14+, Xcode with Command Line Tools, and XcodeGen.
 
 ```bash
 brew install xcodegen

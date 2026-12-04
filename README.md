@@ -11,7 +11,7 @@ translation streams in right there. Your API keys stay in your Keychain.
 
 [![Latest release](https://img.shields.io/github/v/release/dratct/TransFlex?label=release)](https://github.com/dratct/TransFlex/releases/latest)
 [![CI](https://github.com/dratct/TransFlex/actions/workflows/ci.yml/badge.svg)](https://github.com/dratct/TransFlex/actions/workflows/ci.yml)
-[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-blue)](#install)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue)](#install)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [**Download**](https://github.com/dratct/TransFlex/releases/latest) ·
@@ -31,6 +31,7 @@ translation streams in right there. Your API keys stay in your Keychain.
 - **Popup translator.** One shortcut opens a floating panel: type or paste, press <kbd>⌘</kbd><kbd>⏎</kbd>, and the result streams in.
 - **Translate Selection.** A shortcut per preset translates the text you have selected in any app and shows only the result.
 - **Replace Selection.** Another shortcut translates the selection and pastes the result over it, without leaving the app you are writing in.
+- **Translate Area.** A third shortcut freezes the screen so you can drag over any part of it, even text you cannot select, and shows only its translation. Presets without image support read the text on your Mac first.
 - **Image translation.** Drop or paste a screenshot and translate the text in it with a vision model.
 - **Presets.** Save a prompt, provider and model together (say, "Natural EN ↔ VI" on one model and "Formal email" on another) and switch between them from the popup.
 - **Your own provider.** OpenAI, Anthropic and Gemini are built in. Add any OpenAI-compatible endpoint, such as Ollama, LM Studio or vLLM running on your Mac.
@@ -50,7 +51,7 @@ translation streams in right there. Your API keys stay in your Keychain.
 2. Unzip it and move `TransFlex.app` to `/Applications`.
 3. Open it. TransFlex lives in the menu bar and has no Dock icon.
 
-TransFlex needs macOS 13 Ventura or later and runs on Apple Silicon and Intel.
+TransFlex needs macOS 14 Sonoma or later and runs on Apple Silicon and Intel.
 Releases are signed with a Developer ID and notarized by Apple. The app
 updates itself through [Sparkle](https://sparkle-project.org/).
 
@@ -63,7 +64,8 @@ updates itself through [Sparkle](https://sparkle-project.org/).
 To translate what you have selected in another app, give a preset a
 Translate Selection or Replace Selection shortcut in Settings. macOS asks for
 the Accessibility permission the first time, because TransFlex has to copy
-the selection and paste the result.
+the selection and paste the result. A Translate Area shortcut needs the
+Screen Recording permission instead, to see the area you drag over.
 
 ## Privacy
 

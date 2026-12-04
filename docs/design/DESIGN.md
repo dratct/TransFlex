@@ -128,7 +128,7 @@ Terms (Popup, Output-only popup, Draft…) are defined in [`CONTEXT.md`](../../C
 |---|---|
 | `TranslationColumns` | Airy columns (chosen 2026-11-01): no inner box. **Original** (15pt, `on-surface-variant`) on the leading side, **Translation** (17pt, `on-surface`) on the trailing side, 28pt side margins, 26pt gutter, divided by the `ColumnSeam`. Labels are 11pt semibold uppercase with 0.06em tracking: `faint` for Original, `accent-text` for Translation. Under 720pt wide they stack with a horizontal `ColumnSeam`. With the Original hidden (Hide text ⌘I) the Translation stands alone, centred, at its reading width of at most 660pt. |
 | `ColumnSeam` | The rule between the columns (chosen 2026-11-02): 1pt `hair-2`, fading out at both ends, broken at its midpoint by a 10pt ✦ spark in `accent-text`. While a translation streams the spark hides and the rule fills with `accent-text` from the start, led by a 7pt dot whose glow breathes (1.2 s); a short light runs down the filled part every 1.4 s, and down the whole rule before the first token arrives, so the seam never stands still. The fill follows translation length over source length in characters, eased toward 92% (`0.92 × (1 − e^(−1.6 × ratio))`) so it keeps moving when the translation outgrows its source and never reads as finished. Done, Stop or an error returns it to the neutral rule with the spark. Under Reduce Motion there is no running light, no breathing and no easing: only the fill and the dot. Stacked, it runs left to right. |
-| `FooterAction` | Title + `KeyHint`. Exactly one `.borderedProminent` per state (the primary); secondary actions `.bordered`; "New" is borderless. System button styles only, at `.controlSize(.large)` in the popup footer, `Notice` actions and sheet action rows: macOS 26 and later draw these as capsules (grey fill for secondary, accent fill for primary), macOS 13–15 as classic push buttons. Buttons inside `SettingsRow` stay at the regular size. No custom `ButtonStyle`, no `.glass`/`.glassProminent`, no `.tint`: the accent comes from the AccentColor asset. |
+| `FooterAction` | Title + `KeyHint`. Exactly one `.borderedProminent` per state (the primary); secondary actions `.bordered`; "New" is borderless. System button styles only, at `.controlSize(.large)` in the popup footer, `Notice` actions and sheet action rows: macOS 26 and later draw these as capsules (grey fill for secondary, accent fill for primary), macOS 14–15 as classic push buttons. Buttons inside `SettingsRow` stay at the regular size. No custom `ButtonStyle`, no `.glass`/`.glassProminent`, no `.tint`: the accent comes from the AccentColor asset. |
 | `KeyHint` | 10.5pt keycaps in capsules on a faint fill (white at 22% inside the primary button). One keycap per key (`⌘`, `⇧`, `V`), so VoiceOver reads it as part of the button label ("Command Shift V"). |
 | `Notice` | Errors and requests never render inside the `TranslationColumns`. Three forms: **card** — replaces the sheet when there is nothing to show (missing key, permission): 52pt tinted symbol tile, 15pt title, one line of body, actions; **strip** — docked between the sheet and the footer when a partial result exists: symbol, title, the provider's reason, Retry; **banner window** — a standalone panel (440pt for Translate Selection, 360pt for Replace) for failures that happen while the user is in another app (see Translate Selection and `ReplaceCapsule`), with a ✕ to close. The Secret check uses the card in the popup and, for Replace Selection, a 360pt banner window with one action (see `ReplaceCapsule`); neither ever shows the whole value. |
 | `HistoryEntry` | Sidebar row: the text, then "preset · time · cost" in `.secondary` (the model when the preset was deleted). Detail: "Today at 4:29 PM" with Delete… and Translate again on the same row, then "model · duration · tokens · cost" at full width so the cost is never truncated; below, the entry as `TranslationColumns` with 24pt side margins to line up with the header (stacked under 720pt; Translation alone when there is no original text, an image without a caption), each column with a copy icon beside its label that shows a checkmark for 1.5 s. The window opens at 1000×560 so the columns start side by side; a sidebar dragged past 280pt stacks them. Delete… asks first; Translate again opens the full popup with the entry's text and preset; it is disabled with the reason as its tooltip when the preset was deleted or now uses another model ("This preset now uses gpt-5.2, not gpt-4o."), and hidden for any translation that had an image, caption or not. The window subtitle holds "Today: $X · N unpriced", hidden when nothing today has a price. |
@@ -155,6 +155,8 @@ Popup states (footer primary in **bold**):
 | error, partial received | partial text marked "incomplete" + `Notice` strip | Hide text ⌘I · New ⌘N · strip: **Retry ⌘↩** |
 | Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen, on New, when the popup hides or is opened afresh, on ⌘⇧V or ⌘⇧O (the image or its message shows in the Original) and on a preset's Open shortcut | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
 | pinned (any state above) | unchanged; header: Pin filled, Close ✕ added | unchanged |
+| reading text (Translate Area, Output-only popup) | the Translation column: the typing dots and "Reading text…" in `.secondary`; nothing has been sent | Stop esc (not prominent), which closes the popup |
+| Screen Recording needed (Translate Area, Output-only popup) | replaced by the permission card: "One permission needed", "<App> needs <pane> to see the area you select.", then four steps: the third "Choose **Quit & Reopen** when macOS asks, then press the shortcut again.", the fourth "If macOS then asks to let <App> bypass the system private window picker, choose **Allow** and press the shortcut again." (macOS 15 and later may ask this at the first capture after the grant; the alert ends the selection). The pane is "Screen & System Audio Recording" on macOS 15 and later, "Screen Recording" on macOS 14. No confirmed state: macOS applies the grant only after Quit & Reopen | **Open System Settings ⌘↩** |
 
 The Output-only popup shows only the Translation half and adds Show text ⌘I.
 Its failures use the banner window, never an Output-only popup with an empty
@@ -193,7 +195,7 @@ the popup for this open. A pinned popup:
   popup on the next open;
 - shows a Close button (✕), because Esc may stop a stream or go back to the
   text instead of closing;
-- refuses Translate Selection (see Translate Selection) and is left alone by
+- refuses Translate Selection and Translate Area (see each) and is left alone by
   Replace Selection, whose failures use the banner window. Two things still
   show in a pinned popup: the Accessibility permission card, and the error
   after Open Popup is pressed on the Replace banner;
@@ -232,6 +234,39 @@ the Secret check stops: the banner would be gone before the user could choose.
 While the popup is pinned the shortcut copies nothing and the same banner
 says "The popup is pinned" / "Unpin it to translate a new selection." (no
 Retry). During a Replace run it only beeps, so the capsule stays.
+
+## Translate Area
+
+The shortcut hides an unpinned popup, then freezes every display: each shows
+a still of itself from the moment of the press, under 40% black, with a
+crosshair pointer. The dragged rectangle shows undimmed with a 1 pt white
+border and stays on the display where the drag started. Releasing translates
+that area. Esc, a release under 8 × 8 pt, ⌘Tab or a display change closes the
+overlay and nothing is sent. Esc, a small release and a finished drag give the
+keyboard back to the app that was in front; ⌘Tab leaves it where the user sent
+it.
+
+A preset that reads images sends the area to the model, and the Output-only
+popup shows the result. Any other preset reads the text on this Mac first: the
+popup shows "Reading text…" with Stop, then translates that text as Translate
+Selection would, Secret check included. A preset chosen meanwhile, in the
+picker or with its Choose shortcut, is the one that translates it. ⌘I shows the text that was read,
+editable, or the area as an attached image.
+
+Failures use the Translate Selection banner window and timing:
+"No text found" / "Select an area with text in it." (no Retry; nothing sent);
+"Couldn't capture the screen" with the reason and Retry, which runs the
+shortcut again; "Couldn't read the text" with the reason (no Retry). A provider failure before
+any text has Retry, which sends the same area again without a new capture.
+Without the Screen Recording permission nothing is captured and the
+Output-only popup shows its card (see the popup states).
+
+While the popup is pinned no overlay opens and the banner says "The popup is
+pinned" / "Unpin it to translate an area." (no Retry). During a Replace run,
+or while another Translate Area is selecting or reading, it only beeps. While
+the overlay is up every other TransFlex shortcut only beeps too: TransFlex is
+in front then, so Translate Selection and Replace Selection would copy from the
+overlay, and the popup would take its keyboard and Esc.
 
 ## History
 

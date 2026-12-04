@@ -3,7 +3,7 @@ title: Install
 description: Download TransFlex, move it to Applications, and keep it up to date.
 ---
 
-TransFlex needs macOS 13 or later. One download runs on both Apple silicon and Intel Macs.
+TransFlex needs macOS 14 or later. One download runs on both Apple silicon and Intel Macs.
 
 ## Download and open
 

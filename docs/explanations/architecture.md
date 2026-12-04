@@ -7,7 +7,7 @@ TransFlex is a native macOS menu-bar app. `AppDelegate` is the bootstrap point: 
 The codebase is split by responsibility:
 
 - `App`: application bootstrap, menu-bar controller, app-level commands.
-- `Core`: clipboard, hotkeys, Keychain, onboarding helpers, security helpers, settings policy.
+- `Core`: clipboard, hotkeys, Keychain, onboarding helpers, security helpers, settings policy, selection and screen-area capture.
 - `Providers`: provider registry, credential metadata, request builders, streaming adapters, SSE parser, cost table.
 - `Translation`: prompt building, translation input/result types, service orchestration.
 - `Presets`: user-facing translation profiles and persistence.
@@ -26,6 +26,8 @@ This layout is appropriate for the current app size. The main boundary to preser
 5. The popup updates UI state, records history, estimates cost, and copies the completed result.
 
 Each preset can also bind two selection shortcuts. Both copy the frontmost app's selection through `SelectionCapture` (synthesized ⌘C, clipboard restored). *Translate Selection* opens the popup in output-only mode; *Replace Selection* runs `QuickReplaceCoordinator`, which waits for the full result, pastes it with ⌘V and records history without showing the popup. Failures in either path open the output-only popup with the error. See `docs/decisions/2026-10-19-selection-shortcuts-a7c1.md`.
+
+A preset can also bind *Translate Area*. `PopupWindowController.translateArea` hides the popup and calls `AreaCapture.run()` (`Core/AreaCapture`): it checks the Screen Recording grant with `ScreenRecordingPermission` and throws before capturing without it, takes a still of every display with ScreenCaptureKit (`ScreenSnapshot`, leaving out TransFlex's own windows), shows them in `AreaSelectionOverlay`, one panel per display, and crops the dragged rectangle (`AreaSelection`). A preset with Reads images on gets that crop as an attached image through the same path as a pasted one. Any other preset gets the text `TextRecognizer` reads from it with Vision on this Mac, which then goes through the Translate Selection path, Secret check included; the image itself never leaves the Mac. `AppDelegate` warms Vision up after launch when a preset that does not read images has a Translate Area shortcut, because its first request after an install or update takes tens of seconds. See `docs/decisions/2026-12-04-translate-area-capture-and-ocr-b78c.md`.
 
 Provider adapters share a small contract through `LLMProvider`, `LLMEvent`, request builders, `HeaderApplicator`, and `EventSource`.
 

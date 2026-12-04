@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 public final class PopupWindowController {
     private static let logger = Logger(subsystem: "io.aiaz.transflex", category: "Popup")
+    private static let areaLogger = Logger(subsystem: "io.aiaz.transflex", category: "TranslateArea")
 
     private let panel: PopupPanel
     private static let defaultSize = NSSize(width: 480, height: 320)
@@ -19,6 +20,13 @@ public final class PopupWindowController {
     private let selection: SelectionCapture
     private let copySelectionOverride: (@MainActor () async throws -> String)?
     private let replaceCoordinator: QuickReplaceCoordinator
+    private let captureArea: @MainActor () async throws -> CGImage?
+    private let recognizeText: @MainActor (CGImage) async throws -> String
+    /// While the overlay is up every other shortcut only beeps.
+    private var isSelectingArea = false
+    /// Counts Translate Area presses, so a read the user stopped is not taken
+    /// for a later press's when it ends.
+    private var areaRun = 0
     let replaceHUD: ReplaceHUD
     private var cancellables: Set<AnyCancellable> = []
     /// True while a pinned popup is ordered out and straight back in, so
@@ -41,13 +49,17 @@ public final class PopupWindowController {
         translationService: TranslationService? = nil,
         pasteboard: PasteboardHelper = PasteboardHelper(),
         defaults: UserDefaults = .standard,
-        secretCheck: SecretCheck? = nil
+        secretCheck: SecretCheck? = nil,
+        captureArea: (@MainActor () async throws -> CGImage?)? = nil,
+        recognizeText: (@MainActor (CGImage) async throws -> String)? = nil
     ) {
         let secretCheck = secretCheck ?? .live(defaults: defaults)
         let escapeHold = escapeHold ?? GlobalEscapeHold()
         self.presetStore = presetStore
         self.defaults = defaults
         self.copySelectionOverride = copySelection
+        self.captureArea = captureArea ?? { try await AreaCapture.run() }
+        self.recognizeText = recognizeText ?? { try await TextRecognizer.text(in: $0) }
         let selection = selection ?? SelectionCapture()
         self.selection = selection
         self.replaceHUD = hud ?? ReplaceHUD(escapeHold: escapeHold)
@@ -95,7 +107,8 @@ public final class PopupWindowController {
         vm.onOutputOnlyFailure = { [weak self, weak vm] error in
             // Pinned: the error card with Retry is already in the popup, and stays.
             guard let vm, !vm.isPinned, let presetID = vm.selectedPresetID else { return }
-            self?.showSelectionFailure(error, presetID: presetID, copiedText: vm.inputText)
+            let area = vm.attachedImage.flatMap { $0.sourceType == .area ? $0.source : nil }
+            self?.showSelectionFailure(error, presetID: presetID, copiedText: vm.inputText, areaImage: area)
         }
         self.panel.onCopyCommand = { [weak vm] in vm?.copyResultIfShown() ?? false }
         self.panel.onOpenSettings = { [weak vm] in
@@ -167,6 +180,8 @@ public final class PopupWindowController {
     /// A preset's Open shortcut: selects the preset and gives the popup the
     /// keyboard, opening it first when it is hidden.
     public func openForPreset(id: UUID) {
+        // The popup would take the keyboard, and Esc, from the area overlay.
+        guard !isSelectingArea else { return NSSound.beep() }
         activatePreset(id: id)
         guard panel.isVisible else { return show() }
         // Only a pinned popup is visible without the keyboard.
@@ -185,6 +200,7 @@ public final class PopupWindowController {
     /// The panel is hidden first: while it is key, ⌘C would hit the popup.
     /// A pinned popup refuses instead, and keeps what it shows.
     public func quickTranslate(presetID: UUID) {
+        guard !isSelectingArea else { return NSSound.beep() }
         if isPinned {
             // The banner would take the place of a Replace run's capsule.
             guard !replaceHUD.isRunning else { return NSSound.beep() }
@@ -210,9 +226,9 @@ public final class PopupWindowController {
     }
 
     /// A banner for what the user can fix elsewhere or retry; the popup only
-    /// for cards that need it. Retry reuses the copied text: by then the
-    /// selection may be gone.
-    private func showSelectionFailure(_ error: Error, presetID: UUID, copiedText: String?) {
+    /// for cards that need it. Retry reuses the copied text or the area: by
+    /// then the selection may be gone, and the screen may have changed.
+    private func showSelectionFailure(_ error: Error, presetID: UUID, copiedText: String?, areaImage: NSImage? = nil) {
         let providerID = presetStore.presets.first { $0.id == presetID }?.providerID ?? ""
         switch SelectionFailure.route(for: error, providerName: ProviderRegistry.shared.displayName(for: providerID)) {
         case .ignore:
@@ -226,13 +242,98 @@ public final class PopupWindowController {
             hide()
             replaceHUD.showSelectionFailed(banner) { [weak self] in
                 guard let self else { return }
-                if let copiedText {
+                if let areaImage {
+                    translateAreaImage(areaImage, presetID: presetID)
+                } else if let copiedText {
                     translateSelection(copiedText, presetID: presetID)
                 } else {
                     quickTranslate(presetID: presetID)
                 }
             }
         }
+    }
+
+    /// Freezes the screen, lets the user drag over an area, and shows only its
+    /// translation. A preset that reads images is sent the area itself; any
+    /// other is sent the text read from it on this Mac (CONTEXT.md › Translate
+    /// Area). The popup hides first, so it is not in the capture.
+    public func translateArea(presetID: UUID) {
+        guard !replaceCoordinator.isRunning, !replaceHUD.isRunning, !isSelectingArea, !isReadingText(run: areaRun)
+        else { return NSSound.beep() }
+        if isPinned {
+            replaceHUD.hideBanner()
+            replaceHUD.showSelectionFailed(.pinnedArea) {}
+            return
+        }
+        hide()
+        replaceHUD.hideBanner()
+        areaRun += 1
+        let run = areaRun
+        isSelectingArea = true
+        Task { @MainActor [weak self] in await self?.runTranslateArea(presetID: presetID, run: run) }
+    }
+
+    private func runTranslateArea(presetID: UUID, run: Int) async {
+        let image: CGImage
+        do {
+            defer { isSelectingArea = false }
+            guard let captured = try await captureArea() else { return }
+            image = captured
+        } catch {
+            if error as? AreaCapture.Failure == .screenRecordingNotGranted {
+                viewModel?.presentScreenRecordingRequired(presetID: presetID)
+                showOutputOnly()
+            } else {
+                showAreaBanner(.captureFailed(error)) { [weak self] in self?.translateArea(presetID: presetID) }
+            }
+            return
+        }
+        guard let preset = presetStore.presets.first(where: { $0.id == presetID }) else { return }
+        if preset.supportsVision {
+            Self.areaLogger.info("Route: image")
+            translateAreaImage(NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height)), presetID: presetID)
+            return
+        }
+        Self.areaLogger.info("Route: ocr")
+        viewModel?.presentReadingText(presetID: presetID)
+        showOutputOnly()
+        let start = Date()
+        let text: String
+        do {
+            text = try await recognizeText(image)
+        } catch {
+            guard isReadingText(run: run) else { return }
+            hide()
+            showAreaBanner(.readFailed(error)) {}
+            return
+        }
+        let elapsedMs = Date().timeIntervalSince(start) * 1000
+        Self.areaLogger.info("Read text in \(elapsedMs, privacy: .public) ms")
+        // Stop, Esc or another shortcut ended the wait: the text is dropped.
+        guard isReadingText(run: run) else { return }
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            hide()
+            showAreaBanner(.noTextFound) {}
+            return
+        }
+        // The user may have chosen another preset while the text was read.
+        translateSelection(text, presetID: viewModel?.selectedPresetID ?? presetID)
+    }
+
+    private func isReadingText(run: Int) -> Bool {
+        run == areaRun && panel.isVisible && viewModel?.state == .readingText
+    }
+
+    private func translateAreaImage(_ image: NSImage, presetID: UUID) {
+        viewModel?.startQuickImageTranslation(image: image, presetID: presetID)
+        showOutputOnly()
+    }
+
+    /// A Replace run started meanwhile keeps its capsule; the banner would
+    /// take its place.
+    private func showAreaBanner(_ banner: SelectionBanner, onRetry: @escaping () -> Void) {
+        guard !replaceHUD.isRunning else { return NSSound.beep() }
+        replaceHUD.showSelectionFailed(banner, onRetry: onRetry)
     }
 
     private func copySelectedText() async throws -> String {
@@ -245,7 +346,7 @@ public final class PopupWindowController {
     public func quickReplace(presetID: UUID) {
         guard let preset = presetStore.presets.first(where: { $0.id == presetID }) else { return }
         // A repeated press while a run is active must not paste twice.
-        guard !replaceCoordinator.isRunning else { return NSSound.beep() }
+        guard !replaceCoordinator.isRunning, !isSelectingArea else { return NSSound.beep() }
         if isPinned {
             releaseKeyKeepingPin()
         } else {
@@ -333,6 +434,7 @@ public final class PopupWindowController {
 
     /// Toggles popup visibility. If shown, brings to front and focuses.
     public func toggle() {
+        guard !isSelectingArea else { return NSSound.beep() }
         if panel.isVisible {
             hide()
         } else {

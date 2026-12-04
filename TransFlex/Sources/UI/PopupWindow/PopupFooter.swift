@@ -57,6 +57,8 @@ enum PopupFooter {
         switch state {
         case .idle:
             return showText + [Item(action: .translate, prominence: .primary)]
+        case .readingText:
+            return [Item(action: .stop, prominence: .secondary)]
         case .streaming:
             return (isOutputOnly ? showText : toggleText) + [Item(action: .stop, prominence: .secondary)]
         case .done:
@@ -76,7 +78,7 @@ enum PopupFooter {
             // Esc closes the Output-only popup, so its safe choice is ⌘I.
             return [Item(action: .sendAnyway, prominence: .secondary),
                     Item(action: isOutputOnly ? .showText : .backToText, prominence: .primary)]
-        case .accessibilityRequired(granted: false):
+        case .accessibilityRequired(granted: false), .screenRecordingRequired:
             return [Item(action: .openSystemSettings, prominence: .primary)]
         case .accessibilityRequired(granted: true):
             return [Item(action: .done, prominence: .primary)]

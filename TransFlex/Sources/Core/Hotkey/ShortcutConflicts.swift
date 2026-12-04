@@ -23,6 +23,7 @@ enum ShortcutConflicts {
         case .preset(let id): return named(id, "Choose this preset")
         case .presetQuickPopup(let id): return named(id, "Translate selection")
         case .presetQuickReplace(let id): return named(id, "Replace selection")
+        case .presetQuickArea(let id): return named(id, "Translate area")
         }
     }
 
@@ -54,7 +55,7 @@ enum ShortcutConflicts {
     @MainActor
     private static func savedBindings(presets: [Preset]) -> [HotkeyAction: KeyboardShortcuts.Shortcut] {
         let actions = [HotkeyAction.openPopup] + presets.flatMap {
-            [HotkeyAction.preset($0.id), .presetQuickPopup($0.id), .presetQuickReplace($0.id)]
+            [HotkeyAction.preset($0.id), .presetQuickPopup($0.id), .presetQuickReplace($0.id), .presetQuickArea($0.id)]
         }
         var bindings: [HotkeyAction: KeyboardShortcuts.Shortcut] = [:]
         for action in actions {

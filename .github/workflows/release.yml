@@ -171,7 +171,7 @@ jobs:
         run: |
           scripts/verify-release-app.sh \
             --app "$APP_PATH" \
-            --expected-min-macos 13.0 \
+            --expected-min-macos 14.0 \
             --expected-marketing-version "${{ steps.version.outputs.version }}" \
             --expected-build-version "${{ steps.version.outputs.build_number }}" \
             --signed-team "$APPLE_TEAM_ID"
@@ -224,7 +224,7 @@ jobs:
           {
             echo "## Compatibility"
             echo
-            echo "- Requires macOS 13 Ventura or later."
+            echo "- Requires macOS 14 Sonoma or later."
             echo "- Universal app for Intel and Apple Silicon."
             echo "- Signed with Developer ID and notarized by Apple."
             echo

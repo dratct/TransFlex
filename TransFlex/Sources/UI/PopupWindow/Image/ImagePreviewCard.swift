@@ -61,6 +61,7 @@ struct ImagePreviewCard: View {
             case .paste: return "doc.on.clipboard"
             case .drag:  return "arrow.down.doc"
             case .file:  return "doc.fill"
+            case .area:  return "viewfinder"
             }
         }()
         return Image(systemName: icon)

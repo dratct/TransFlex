@@ -7,6 +7,8 @@ enum ImageSource: String {
     case drag
     case paste
     case file
+    /// Translate Area: the part of the screen the user dragged over.
+    case area
 }
 
 final class ImageInput {

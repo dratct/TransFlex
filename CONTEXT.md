@@ -7,9 +7,9 @@ it shows the source editor and the result.
 _Avoid_: main window, translator window.
 
 **Output-only popup** — the same panel showing only the result of a
-Translate Selection shortcut, the partial result of a translation that
+Translate Selection or Translate Area shortcut, the partial result of a translation that
 failed midway, or the card for a failure the user must act on (Accessibility
-permission, missing or rejected key). Its other failures (nothing selected,
+or Screen Recording permission, missing or rejected key). Its other failures (nothing selected,
 offline, provider error before any text arrived) show in the banner window
 instead, unless a Replace Selection is still running: its capsule keeps the
 HUD, so the failure shows in the Output-only popup. ⌘I (Show text) turns it
@@ -22,6 +22,11 @@ _Avoid_: quick translate.
 
 **Replace Selection** — a per-preset shortcut that translates the selection
 and pastes the result over it; the popup appears only on failure.
+
+**Translate Area** — a per-preset shortcut that freezes the screen, lets the
+user drag a rectangle on it, and opens the Output-only popup with the
+translation of what is inside.
+_Avoid_: screenshot translate, snip, region capture, OCR translate.
 
 **Pin** — a state of the popup for one open: it stays when another app comes
 forward and keeps the place it was dragged to. Set with the Pin button or ⌘P.
@@ -67,6 +72,7 @@ _Avoid_: ignore, bypass, allow.
   unpinned and at its usual place.
 - While the popup is pinned, Translate Selection is refused: nothing is
   copied, the pinned content stays, and a banner says to unpin first.
+  Translate Area is refused the same way: the screen does not freeze.
 - While the popup is pinned, Replace Selection runs as if no popup were open
   and reports a failure through its notice. The pinned content changes only
   for the Accessibility permission card, or when the user presses Open Popup
@@ -105,6 +111,23 @@ _Avoid_: ignore, bypass, allow.
   one cannot be deleted.
 - Pasting an image with ⌘⇧V attaches it and translates at once; an image
   dropped or chosen from a file waits for ⌘↩.
+- Translate Area sends a preset with Reads images on the area as an image.
+  For a preset with it off, macOS reads the text in the area on this Mac and
+  that text is translated, as if it had been selected. Only Translate Area
+  reads text out of an image: an image pasted, dropped or chosen in the
+  Popup still needs Reads images.
+- Translate Area shows the screen as it was when the shortcut was pressed,
+  so a menu, a tooltip or a video frame stays put while the user drags.
+- While a Replace Selection runs, or another Translate Area is still
+  selecting or reading, Translate Area only beeps. While the screen is
+  frozen for a selection, every other TransFlex shortcut only beeps.
+- A preset chosen while Translate Area reads the text is the one that
+  translates it.
+- When macOS reads no text in the area, the user is told so and nothing is
+  sent.
+- Translate Area needs macOS's Screen Recording permission. Without it
+  nothing is captured and the Output-only popup asks for it; macOS applies
+  the permission only after it quits and reopens TransFlex.
 - After a partial result the popup offers Retry, which translates the whole
   source again; it never sends the partial result as new source.
 - The Secret check covers text only, never an image; it is skipped for an

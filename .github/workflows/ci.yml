@@ -61,7 +61,7 @@ jobs:
         run: |
           scripts/verify-release-app.sh \
             --app DerivedData/Build/Products/Release/TransFlex.app \
-            --expected-min-macos 13.0
+            --expected-min-macos 14.0
 
       - name: Upload Release app for diagnostics
         if: failure() || github.event_name == 'workflow_dispatch'

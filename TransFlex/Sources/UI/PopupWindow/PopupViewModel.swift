@@ -87,6 +87,7 @@ final class PopupViewModel: ObservableObject {
     private let announcer: Announcing
     private let hasAPIKey: (Preset) -> Bool
     private let openAccessibilitySettingsAction: () -> Void
+    private let openScreenRecordingSettingsAction: () -> Void
     private var accessibilityPoll: Task<Void, Never>?
 
     private var activeTask: Task<Void, Never>?
@@ -101,6 +102,7 @@ final class PopupViewModel: ObservableObject {
         defaults: UserDefaults = .standard,
         isAccessibilityGranted: @escaping () -> Bool = AccessibilityPermission.isGranted,
         openAccessibilitySettings: @escaping () -> Void = AccessibilityPermission.openSettings,
+        openScreenRecordingSettings: @escaping () -> Void = ScreenRecordingPermission.openSettings,
         hasAPIKey: @escaping (Preset) -> Bool = { _ in true },
         announcer: Announcing = VoiceOverAnnouncer(),
         secretCheck: SecretCheck? = nil
@@ -110,6 +112,7 @@ final class PopupViewModel: ObservableObject {
         self.isAccessibilityGranted = isAccessibilityGranted
         self.hasAPIKey = hasAPIKey
         self.openAccessibilitySettingsAction = openAccessibilitySettings
+        self.openScreenRecordingSettingsAction = openScreenRecordingSettings
         self.translationService = translationService
         self.presetStore = presetStore
         self.pasteboard = pasteboard
@@ -267,6 +270,8 @@ final class PopupViewModel: ObservableObject {
     /// attached image, or set aside behind a selection shortcut's result.
     /// The Output-only popup's own text never becomes a Draft.
     func popupDidHide() {
+        // A read that ends now finds nothing to continue.
+        if state == .readingText { state = .idle }
         approvedSecretText = nil
         wantsOriginalHidden = false
         if isStopped(textBeforeImage, presetID: selectedPresetID, sentAnyway: sentAnywayDraft) {
@@ -405,8 +410,14 @@ final class PopupViewModel: ObservableObject {
         inputFocusRequest &+= 1
     }
 
-    /// Stop button and Esc while streaming.
+    /// Stop button and Esc while streaming. While Translate Area reads text
+    /// there is nothing to keep, so Stop closes the popup; `switchPreset`
+    /// never reaches it then.
     func stop() {
+        if state == .readingText {
+            onDismissRequest?()
+            return
+        }
         guard case .streaming(let received) = state, !received.isEmpty else { return cancelStream() }
         // Set before cancelling: the result never leaves the screen, so Hide text holds.
         state = .done(result: received, stopped: true)
@@ -476,7 +487,10 @@ final class PopupViewModel: ObservableObject {
     /// only from the view now shown.
     func reportOutputHeight(content: CGFloat? = nil, visible: CGFloat? = nil, from source: OutputMeasureSource) {
         let shown: OutputMeasureSource
-        if case .accessibilityRequired = state { shown = .permissionCard } else { shown = .translationColumn }
+        switch state {
+        case .accessibilityRequired, .screenRecordingRequired: shown = .permissionCard
+        default: shown = .translationColumn
+        }
         guard source == shown else { return }
         if let content { outputContentHeight = content }
         if let visible { outputVisibleHeight = visible }
@@ -511,6 +525,34 @@ final class PopupViewModel: ObservableObject {
         inputText = text
         isOutputOnly = true
         translate()
+    }
+
+    /// Translate Area on a preset that does not read images: the popup waits
+    /// while the text in the area is read on this Mac.
+    func presentReadingText(presetID: UUID) {
+        resetForSelection()
+        selectedPresetID = presetID
+        isOutputOnly = true
+        state = .readingText
+    }
+
+    /// Translate Area on a preset that reads images: the area goes to the
+    /// model as an attached image, and only the result shows.
+    func startQuickImageTranslation(image: NSImage, presetID: UUID) {
+        resetForSelection()
+        selectedPresetID = presetID
+        // Set first: a refused image goes to `presentQuickError`, whose reset
+        // must keep the Popup's session set aside above.
+        isOutputOnly = true
+        switch ImageTranslationCoordinator.validateAndWrap(image, source: .area, fileSizeBytes: nil) {
+        case .ok(let input):
+            attachedImage = input
+            translate()
+        case .tooLarge(let reason):
+            presentQuickError(reason, presetID: presetID)
+        case .unsupportedFormat:
+            presentQuickError("Unsupported image format.", presetID: presetID)
+        }
     }
 
     /// Translates a History entry again in the full popup, with the preset it
@@ -584,8 +626,20 @@ final class PopupViewModel: ObservableObject {
         }
     }
 
-    func openAccessibilitySettings() {
-        openAccessibilitySettingsAction()
+    /// Translate Area without the Screen Recording grant: nothing was captured.
+    func presentScreenRecordingRequired(presetID: UUID) {
+        resetForSelection()
+        selectedPresetID = presetID
+        isOutputOnly = true
+        state = .screenRecordingRequired
+    }
+
+    /// The permission card's button opens the pane its card names.
+    func openSystemSettings() {
+        switch state {
+        case .screenRecordingRequired: openScreenRecordingSettingsAction()
+        default: openAccessibilitySettingsAction()
+        }
     }
 
     private var hasResultOnScreen: Bool {
@@ -657,6 +711,11 @@ final class PopupViewModel: ObservableObject {
     /// preset; a stream in flight stops and keeps what arrived. Cards about
     /// the old preset (missing key, errors) go away.
     func switchPreset(_ id: UUID) {
+        // The text being read goes to the preset chosen now.
+        if state == .readingText {
+            selectedPresetID = id
+            return
+        }
         stop()
         selectedPresetID = id
         attachError = nil
@@ -767,6 +826,9 @@ enum OutputMeasureSource {
 
 enum PopupState: Equatable {
     case idle
+    /// Translate Area is reading the text in the selected area on this Mac;
+    /// nothing has been sent yet.
+    case readingText
     case streaming(accumulated: String)
     /// `stopped`: the user pressed Stop; the text is what arrived before it.
     case done(result: String, stopped: Bool = false)
@@ -774,6 +836,9 @@ enum PopupState: Equatable {
     /// A selection shortcut needs the Accessibility grant; `granted` flips
     /// once the user enables it in System Settings.
     case accessibilityRequired(granted: Bool)
+    /// Translate Area needs the Screen Recording grant. Not watched: macOS
+    /// applies it only after the app quits and reopens.
+    case screenRecordingRequired
     /// The preset's provider needs a key and none is saved; nothing was sent.
     case missingKey(providerID: String)
     /// The provider refused the saved key (HTTP 401/403); nothing was translated.

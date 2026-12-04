@@ -37,11 +37,27 @@ final class PresetQuickHotkeyNameTests: XCTestCase {
     func testQuickNamesAreDistinctPerPresetAndEmbedUUID() {
         let id = UUID()
         let names = KeyboardShortcuts.Name.allPresetNames(id).map(\.rawValue)
-        XCTAssertEqual(Set(names).count, 3)
+        XCTAssertEqual(Set(names).count, 4)
         XCTAssertTrue(names.allSatisfy { $0.contains(id.uuidString) })
         XCTAssertNotEqual(
             KeyboardShortcuts.Name.presetQuickPopup(id),
             KeyboardShortcuts.Name.presetQuickPopup(UUID())
         )
+    }
+
+    /// Stored under its own key, and removed with the preset's other names.
+    func testTranslateAreaIsAPresetShortcut() {
+        let id = UUID()
+        XCTAssertEqual(KeyboardShortcuts.Name.presetQuickArea(id).rawValue, "preset-\(id.uuidString)-area")
+        XCTAssertEqual(HotkeyAction.presetQuickArea(id).shortcutName, .presetQuickArea(id))
+        XCTAssertTrue(KeyboardShortcuts.Name.allPresetNames(id).contains(.presetQuickArea(id)))
+    }
+
+    /// TransFlex assigns no Translate area key: the recorder starts empty.
+    @MainActor
+    func testTranslateAreaHasNoShortcutUntilTheUserRecordsOne() {
+        let id = UUID()
+        XCTAssertNil(KeyboardShortcuts.Name.presetQuickArea(id).defaultShortcut)
+        XCTAssertNil(KeyboardShortcuts.getShortcut(for: .presetQuickArea(id)))
     }
 }

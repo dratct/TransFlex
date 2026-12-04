@@ -51,7 +51,7 @@ Verify the built app before packaging:
 ```bash
 scripts/verify-release-app.sh \
   --app DerivedData/Build/Products/Release/TransFlex.app \
-  --expected-min-macos 13.0 \
+  --expected-min-macos 14.0 \
   --expected-marketing-version 0.2.0 \
   --expected-build-version 123
 ```
@@ -94,7 +94,7 @@ openai-compatible:<instance-id>
 The app target is configured in `project.yml`:
 
 - Bundle ID: `io.aiaz.transflex`
-- Minimum macOS: `13.0`
+- Minimum macOS: `14.0`
 - Swift version setting: `5.0`
 - Code signing: `Config/Signing.xcconfig`, ad-hoc unless `Config/Local.xcconfig` sets a team; Developer ID for signed releases
 - App sandbox: disabled
@@ -132,8 +132,8 @@ Known limits of the UI checks:
 - The UI is checked by hand on macOS 27 only. macOS 15 and 26 are covered by
   the screenshots, which show layout and colour but not behaviour (focus,
   shortcuts, window order).
-- macOS 13 and 14 are not checked at all: GitHub has no hosted runner for
-  them. Calls to newer APIs are caught by the compiler (deployment target 13.0).
+- macOS 14 is not checked at all: GitHub has no hosted runner for it.
+  Calls to newer APIs are caught by the compiler (deployment target 14.0).
 - Screenshot mode draws views into an off-screen window, so the popup's blur
   material shows as its solid fallback colour, popovers and sheets are drawn
   on their own, and a few AppKit controls (the Settings tab bar) draw only in

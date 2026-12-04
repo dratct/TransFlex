@@ -90,6 +90,10 @@ struct PresetEditor: View {
                     KeyboardShortcuts.Recorder(for: .presetQuickReplace(draft.id))
                         .shortcutValidation(ShortcutConflicts.validator(for: .presetQuickReplace(draft.id)) { presetStore.presets })
                 }
+                SettingsRow("Translate area", caption: "Drag over part of the screen to translate it.") {
+                    KeyboardShortcuts.Recorder(for: .presetQuickArea(draft.id))
+                        .shortcutValidation(ShortcutConflicts.validator(for: .presetQuickArea(draft.id)) { presetStore.presets })
+                }
             }
 
             Section("Tuning") {

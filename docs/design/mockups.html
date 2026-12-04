@@ -293,6 +293,7 @@ figcaption b { color: var(--label); font-weight: 600; }
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="area" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5" stroke-dasharray="3 2.6"/></symbol>
 </svg>
 
 <div class="top">
@@ -465,6 +466,21 @@ figcaption b { color: var(--label); font-weight: 600; }
           <div class="row"><span class="btn primary">Done<span class="kc"><i>↩</i></span></span></div></div></div>
       <figcaption><b>Permission granted.</b> Confirms in the banner form and gets out of the way.</figcaption>
     </figure>
+
+    <figure>
+      <div style="display:grid;gap:12px">
+      <div class="banner-win"><div class="badge acc"><svg class="i l"><use href="#area"/></svg></div>
+        <div class="body"><h4>No text found</h4><p>Select an area with text in it.</p></div><span class="muted" aria-label="Close">✕</span></div>
+      <div class="banner-win"><div class="badge acc"><svg class="i l"><use href="#pin"/></svg></div>
+        <div class="body"><h4>The popup is pinned</h4><p>Unpin it to translate an area.</p></div><span class="muted" aria-label="Close">✕</span></div>
+      <div class="banner-win"><div class="badge err"><svg class="i l"><use href="#warn"/></svg></div>
+        <div class="body"><h4>Couldn’t capture the screen</h4><p>The screen could not be captured. Try again.</p>
+          <div class="row"><span class="btn primary">Retry</span></div></div><span class="muted" aria-label="Close">✕</span></div>
+      <div class="banner-win"><div class="badge err"><svg class="i l"><use href="#warn"/></svg></div>
+        <div class="body"><h4>Couldn’t read the text</h4><p>The text in the area could not be read.</p></div><span class="muted" aria-label="Close">✕</span></div>
+      </div>
+      <figcaption><b>Translate Area, failed.</b> The same banner and timing as Translate Selection, for four cases: no text in the area, the popup pinned, a capture that failed (with Retry), and a read that failed. The last two show the reason; the wording above is a sample. Nothing is sent in any of them.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -487,6 +503,50 @@ figcaption b { color: var(--label); font-weight: 600; }
         <div class="p-foot"><span class="meta"><b>2.1 s</b>· $0.0011</span><span class="sp"></span><span class="btn ghost">Show text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
       </div>
       <figcaption><b>Long.</b> Grows downward while streaming, then scrolls inside the sheet with the newest line in view.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <header><h2>Translate Area</h2><p>A per-preset shortcut: drag an area of the screen and TransFlex translates the text in it. It shows the Output-only popup, so the figures here are the overlay and the two states the popup adds.</p></header>
+  <div class="plain">
+    <figure>
+      <div style="position:relative;width:760px;height:440px;border-radius:10px;overflow:hidden;background:var(--wall);box-shadow:var(--shadow-win);cursor:crosshair">
+        <div class="doc" style="position:absolute;left:60px;top:44px;width:560px">
+          <div class="bar"><span class="lights"><i></i><i></i><i></i></span>Release notes</div>
+          <div class="body" style="padding-bottom:40px"><b>Release notes</b>
+            <div class="ln" style="height:9px;border-radius:4px;background:rgba(127,127,127,.28);width:92%;margin-top:11px"></div><div class="ln" style="height:9px;border-radius:4px;background:rgba(127,127,127,.28);width:78%;margin-top:11px"></div><div class="ln" style="height:9px;border-radius:4px;background:rgba(127,127,127,.28);width:88%;margin-top:11px"></div><div class="ln" style="height:9px;border-radius:4px;background:rgba(127,127,127,.28);width:60%;margin-top:11px"></div><div class="ln" style="height:9px;border-radius:4px;background:rgba(127,127,127,.28);width:84%;margin-top:11px"></div><div class="ln" style="height:9px;border-radius:4px;background:rgba(127,127,127,.28);width:70%;margin-top:11px"></div></div>
+        </div>
+        <div style="position:absolute;left:150px;top:150px;width:330px;height:92px;outline:1px solid #fff;outline-offset:-1px;box-shadow:0 0 0 2000px rgba(0,0,0,.4)"></div>
+        <svg width="28" height="28" viewBox="0 0 28 28" style="position:absolute;left:466px;top:228px;stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))" aria-hidden="true"><path d="M14 2v24M2 14h24"/></svg>
+      </div>
+      <figcaption><b>Translate Area, selecting.</b> Every display freezes as it was at the press and dims by 40%; the dragged area shows as it was, with a 1 pt white border. Esc, a click without a drag, or switching app cancels; nothing is sent.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="popup" style="width:576px;height:410px">
+        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
+        <div class="sheet" style="align-items:center"><div class="half" style="justify-content:center;padding-bottom:12px">
+          <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><span class="badge acc" style="margin:0;width:36px;height:36px;border-radius:10px;background:linear-gradient(var(--accent-hi),var(--accent));color:#fff"><svg class="i"><use href="#area"/></svg></span>
+            <div><div style="font-size:15px;font-weight:600">One permission needed</div><div style="font-size:12px;color:var(--label-2)">TransFlex needs Screen &amp; System Audio Recording to see the area you select.</div></div></div>
+          <ol class="steps" style="margin:0;padding:12px;border-radius:var(--r2);background:var(--fill);box-shadow:inset 0 0 0 .5px var(--hair-2);font-size:12px">
+            <li><span class="n done">1</span><span>Click <b>Open System Settings</b> below.</span></li>
+            <li><span class="n done">2</span><span>Under Screen &amp; System Audio Recording, turn on <b>TransFlex</b>.</span></li>
+            <li><span class="n done">3</span><span>Choose <b>Quit &amp; Reopen</b> when macOS asks, then press the shortcut again.</span></li>
+            <li><span class="n done">4</span><span>If macOS then asks to let TransFlex bypass the system private window picker, choose <b>Allow</b> and press the shortcut again.</span></li></ol></div></div>
+        <div class="p-foot"><span class="sp"></span><span class="btn primary">Open System Settings<span class="kc"><i>⌘</i><i>↩</i></span></span></div>
+      </div>
+      <figcaption><b>Screen Recording needed.</b> The first Translate Area press without the grant shows this card in the output area. On macOS 14 the pane is called “Screen Recording”, and the card uses that name there. The card does not watch for the grant and has no done state: macOS applies it only after Quit &amp; Reopen, so the third step says to press the shortcut again. On macOS 15 and later the first capture after the grant may show a macOS alert asking to let TransFlex bypass the system private window picker; it ends the selection on screen, so the fourth step says to choose Allow and press again.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="popup" style="width:576px;height:300px">
+        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
+        <div class="sheet"><div class="half out"><div class="lang">Translation</div>
+          <div class="text dim" style="display:flex;align-items:center;gap:8px;font-size:15px"><span class="typing" style="padding-top:0"><i></i><i></i><i></i></span>Reading text…</div></div></div>
+        <div class="p-foot"><span class="sp"></span><span class="btn">Stop<span class="kc"><i>esc</i></span></span></div>
+      </div>
+      <figcaption><b>Reading text.</b> Shown while the text in the area is read on this Mac, for a preset with Reads images off. Stop or Esc closes the popup and nothing is sent. The footer has only Stop.</figcaption>
     </figure>
   </div>
 </section>

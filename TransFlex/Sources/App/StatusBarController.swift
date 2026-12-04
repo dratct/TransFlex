@@ -111,7 +111,7 @@ extension StatusBarController: NSMenuItemValidation {
 }
 
 /// One SF Symbol per status menu item. Every name must exist on the
-/// deployment target (macOS 13): a missing symbol leaves that item bare.
+/// deployment target (macOS 14): a missing symbol leaves that item bare.
 enum StatusMenuSymbol: String, CaseIterable {
     case openPopup = "character.bubble"
     case history = "clock.arrow.circlepath"

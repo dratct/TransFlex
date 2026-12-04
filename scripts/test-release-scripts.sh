@@ -201,7 +201,7 @@ make_fixture_app() {
   /usr/libexec/PlistBuddy \
     -c "Add :CFBundleIdentifier string io.aiaz.transflex" \
     -c "Add :CFBundleExecutable string TransFlex" \
-    -c "Add :LSMinimumSystemVersion string 13.0" \
+    -c "Add :LSMinimumSystemVersion string 14.0" \
     -c "Add :DTSDKName string macosx27.0" \
     -c "Add :CFBundleShortVersionString string 0.2.0" \
     -c "Add :CFBundleVersion string 7" \

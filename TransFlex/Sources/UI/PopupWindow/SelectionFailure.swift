@@ -11,6 +11,26 @@ struct SelectionBanner: Equatable {
     static let pinned = SelectionBanner(
         title: "The popup is pinned", message: "Unpin it to translate a new selection.", canRetry: false
     )
+
+    /// Translate Area pressed while the popup is pinned: no overlay opens.
+    static let pinnedArea = SelectionBanner(
+        title: "The popup is pinned", message: "Unpin it to translate an area.", canRetry: false
+    )
+
+    /// Translate Area read nothing in the area; nothing was sent.
+    static let noTextFound = SelectionBanner(
+        title: "No text found", message: "Select an area with text in it.", canRetry: false
+    )
+
+    /// Retry runs Translate Area again, overlay and all.
+    static func captureFailed(_ error: Error) -> SelectionBanner {
+        SelectionBanner(title: "Couldn't capture the screen", message: ErrorMessageHelper.friendly(error), canRetry: true)
+    }
+
+    /// No Retry: reading the same area again would fail the same way.
+    static func readFailed(_ error: Error) -> SelectionBanner {
+        SelectionBanner(title: "Couldn't read the text", message: ErrorMessageHelper.friendly(error), canRetry: false)
+    }
 }
 
 enum SelectionFailureRoute: Equatable {

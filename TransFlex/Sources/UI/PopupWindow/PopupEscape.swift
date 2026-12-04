@@ -13,7 +13,7 @@ enum PopupEscape: Equatable {
             return .stop
         case .error(_, nil), .missingKey, .keyRejected, .secretFound:
             return isOutputOnly ? .close : .backToText
-        case .idle, .done, .error, .accessibilityRequired:
+        case .idle, .readingText, .done, .error, .accessibilityRequired, .screenRecordingRequired:
             return .close
         }
     }

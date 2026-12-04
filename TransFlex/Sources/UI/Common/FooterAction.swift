@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A footer or notice button: title plus its shortcut as a `KeyHint`.
 /// System button styles only, at the large control size, so macOS 26 and
-/// later draw capsules and macOS 13–15 classic push buttons.
+/// later draw capsules and macOS 14–15 classic push buttons.
 struct FooterAction: View {
     enum Prominence {
         /// The one filled button of a state.

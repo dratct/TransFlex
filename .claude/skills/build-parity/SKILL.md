@@ -4,7 +4,7 @@ description: >-
   Check that a change behaves the same in the Dev app built on this Mac and in
   the Release app CI builds and ships: compare their Xcode, SDK, entitlements
   and compiled-in code, then look at the CI-built Release app itself. Use
-  before calling done any change that calls an API newer than macOS 13, adds
+  before calling done any change that calls an API newer than macOS 14, adds
   `#if`, `#available` or a build setting, touches `project.yml`, `Config/`,
   entitlements, `scripts/build.sh` or a workflow's runner, and whenever
   something works in TransFlexDev but not in the released TransFlex (or the

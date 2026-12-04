@@ -107,7 +107,7 @@ Return concise Markdown with these sections:
      summary, and notable risk areas.
 3. `Release Notes Draft`
    - Highlights grounded in commits/diff.
-   - Compatibility notes: macOS 13 Ventura or later, universal Intel/Apple
+   - Compatibility notes: macOS 14 Sonoma or later, universal Intel/Apple
      Silicon support, and signed/notarized status.
 4. `Required Gates`
    - Commands/checks to run before tagging.
@@ -140,7 +140,7 @@ make test
 make release
 scripts/verify-release-app.sh \
   --app DerivedData/Build/Products/Release/TransFlex.app \
-  --expected-min-macos 13.0
+  --expected-min-macos 14.0
 ```
 
 If these cannot run locally, state why and treat GitHub Actions as the build

@@ -22,6 +22,10 @@ final class PopupWindowControllerTests: XCTestCase {
     private var pasted: [String] = []
 
     private var replaceSelection = "hello"
+    /// Translate Area's capture and text reading, set up by `useTranslateArea`.
+    private var area: AreaFakes!
+    /// The presets `useTranslateArea` gives the controller.
+    private var areaStore: PresetStore!
 
     override func setUp() async throws {
         tempDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -765,5 +769,544 @@ final class PopupWindowControllerTests: XCTestCase {
         try await waitUntil({ self.controller.isVisible }, "the failure goes to the popup")
         XCTAssertEqual(hud.model.phase, .translating(presetName: "EN"))
         XCTAssertTrue(hud.isShowing)
+    }
+}
+
+// MARK: - Translate Area
+
+/// Stands in for the overlay and for Vision: the tests run inside the app, and
+/// the real capture needs Screen Recording and a person dragging.
+@MainActor
+private final class AreaFakes {
+    let image: CGImage = AreaFakes.makeImage()
+    var capture: Result<CGImage?, Error>
+    var captures = 0
+    /// Whether the popup was on screen at each capture.
+    var popupVisibleAtCapture: [Bool] = []
+    var holdsCapture = false
+    var pendingCapture: CheckedContinuation<CGImage?, Error>?
+    var text: Result<String, Error> = .success("Unable to connect to the server.")
+    var reads = 0
+    var holdsRead = false
+    var pendingRead: CheckedContinuation<String, Error>?
+
+    init() { capture = .success(image) }
+
+    func captureArea(popupVisible: Bool) async throws -> CGImage? {
+        captures += 1
+        popupVisibleAtCapture.append(popupVisible)
+        if holdsCapture { return try await withCheckedThrowingContinuation { pendingCapture = $0 } }
+        return try capture.get()
+    }
+
+    func recognize(_ image: CGImage) async throws -> String {
+        reads += 1
+        if holdsRead { return try await withCheckedThrowingContinuation { pendingRead = $0 } }
+        return try text.get()
+    }
+
+    /// 40×20, red on the left and blue on the right.
+    static func makeImage() -> CGImage {
+        let context = CGContext(
+            data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 20, height: 20))
+        context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+        context.fill(CGRect(x: 20, y: 0, width: 20, height: 20))
+        return context.makeImage()!
+    }
+}
+
+extension PopupWindowControllerTests {
+    /// A controller whose preset goes to an OpenAI-compatible endpoint, so the
+    /// image route can size the image the way a real provider would; the
+    /// translation itself still comes from the mock provider.
+    @discardableResult
+    private func useTranslateArea(readsImages: Bool, history: HistoryStore? = nil) throws -> Preset {
+        let instanceID = "area-test-\(UUID().uuidString)"
+        try ProviderRegistry.shared.registerCompatInstance(OpenAICompatInstance(
+            // Not on this Mac: the Secret check skips local endpoints.
+            instanceId: instanceID, displayName: "Area Test", baseURL: URL(string: "https://area-test.invalid/v1")!
+        ))
+        addTeardownBlock { @MainActor in ProviderRegistry.shared.unregisterCompatInstance(instanceID) }
+        let store = PresetStore(fileURL: tempDir.appendingPathComponent("area-presets.json"))
+        let preset = Preset(
+            name: "Area", providerID: "openai-compatible:\(instanceID)", modelID: "m1",
+            systemPrompt: "Translate.", supportsVision: readsImages
+        )
+        try store.add(preset)
+        areaStore = store
+        let provider = provider!
+        let fakes = AreaFakes()
+        area = fakes
+        controller = PopupWindowController(
+            presetStore: store,
+            historyStore: history,
+            escapeHold: hold,
+            copySelection: { [unowned self] in
+                copyCount += 1
+                return try copied.get()
+            },
+            selection: makeSelection(),
+            translationService: TranslationService(provider: { _ in provider }, apiKey: { _ in "" }),
+            pasteboard: PasteboardHelper(pasteboard: pasteboard),
+            defaults: defaults,
+            captureArea: { [unowned self] in try await fakes.captureArea(popupVisible: self.controller.isVisible) },
+            recognizeText: { try await fakes.recognize($0) }
+        )
+        provider.scriptedEvents = [.textDelta("Không thể kết nối"), .stop(reason: .complete)]
+        return preset
+    }
+
+    private var sentText: String { provider.capturedMessages.map { "\($0)" }.joined(separator: "\n") }
+
+    func testAreaOnAPresetThatCannotReadImagesSendsOnlyTheTextItRead() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsRead = true
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.area.reads == 1 }, "the text is read")
+        XCTAssertEqual(controller.viewModelForTesting?.state, .readingText)
+        XCTAssertTrue(controller.isVisible)
+        XCTAssertEqual(controller.viewModelForTesting?.isOutputOnly, true)
+        area.pendingRead?.resume(returning: "Unable to connect to the server.")
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .done(result: "Không thể kết nối") }, "translated")
+        XCTAssertNil(provider.capturedImage, "no image leaves the Mac")
+        XCTAssertTrue(sentText.contains("Unable to connect to the server."), sentText)
+    }
+
+    func testAreaOnAPresetThatReadsImagesSendsTheImage() async throws {
+        let preset = try useTranslateArea(readsImages: true)
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .done(result: "Không thể kết nối") }, "translated")
+        XCTAssertNotNil(provider.capturedImage)
+        XCTAssertEqual(area.reads, 0, "the model reads the image itself")
+        XCTAssertTrue(controller.isVisible)
+        XCTAssertEqual(controller.viewModelForTesting?.isOutputOnly, true)
+    }
+
+    func testAreaWithNoTextShowsABannerAndSendsNothing() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.text = .success("  \n")
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.selectionBanner != nil }, "banner shown")
+        XCTAssertEqual(selectionBanner, SelectionBanner(
+            title: "No text found", message: "Select an area with text in it.", canRetry: false
+        ))
+        XCTAssertFalse(controller.isVisible)
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+    }
+
+    func testCancelledAreaDoesNothing() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.capture = .success(nil)
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.area.captures == 1 }, "the overlay ran")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(area.reads, 0)
+        XCTAssertNil(selectionBanner)
+        XCTAssertFalse(controller.isVisible)
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+    }
+
+    func testPinnedPopupRefusesTranslateArea() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        let frame = showPinnedPopup()
+
+        controller.translateArea(presetID: preset.id)
+
+        XCTAssertEqual(selectionBanner, SelectionBanner(
+            title: "The popup is pinned", message: "Unpin it to translate an area.", canRetry: false
+        ))
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(area.captures, 0, "the overlay does not open")
+        XCTAssertTrue(controller.isPinned)
+        XCTAssertEqual(controller.panelFrame, frame)
+        XCTAssertEqual(controller.viewModelForTesting?.inputText, "draft")
+    }
+
+    func testTranslateAreaDuringAReplaceRunOnlyBeeps() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        hud.showTranslating(presetName: "EN") {}
+
+        controller.translateArea(presetID: preset.id)
+
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(area.captures, 0)
+        XCTAssertTrue(hud.isRunning)
+    }
+
+    func testASecondPressWhileSelectingOrReadingOnlyBeeps() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsCapture = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.area.captures == 1 }, "the overlay is up")
+
+        controller.translateArea(presetID: preset.id)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(area.captures, 1, "selecting")
+
+        area.holdsRead = true
+        area.pendingCapture?.resume(returning: area.image)
+        try await waitUntil({ self.area.reads == 1 }, "reading")
+        controller.translateArea(presetID: preset.id)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(area.captures, 1, "reading")
+        area.pendingRead?.resume(returning: "Hello")
+    }
+
+    func testAPressAfterStoppingAReadStartsANewOneAndDropsTheOldText() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsRead = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.area.reads == 1 }, "reading")
+        let firstRead = area.pendingRead
+        controller.viewModelForTesting?.stop()
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.area.reads == 2 }, "the second press captures and reads again")
+        firstRead?.resume(returning: "Old text")
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(controller.viewModelForTesting?.state, .readingText, "the first read is not the second's")
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+        area.pendingRead?.resume(returning: "New text")
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .done(result: "Không thể kết nối") }, "translated")
+        XCTAssertTrue(sentText.contains("New text"))
+        XCTAssertFalse(sentText.contains("Old text"))
+    }
+
+    func testChoosingAnotherPresetWhileReadingTranslatesWithIt() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        let formal = Preset(
+            name: "Formal", providerID: preset.providerID, modelID: "m2",
+            systemPrompt: "Translate formally.", supportsVision: false
+        )
+        try areaStore.add(formal)
+        area.holdsRead = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .readingText }, "reading")
+
+        controller.openForPreset(id: formal.id)
+
+        XCTAssertTrue(controller.isVisible, "the popup keeps reading")
+        XCTAssertEqual(controller.viewModelForTesting?.state, .readingText)
+        area.pendingRead?.resume(returning: "Unable to connect to the server.")
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .done(result: "Không thể kết nối") }, "translated")
+        XCTAssertTrue(sentText.contains("Translate formally."), "sent with the preset chosen while reading")
+        XCTAssertEqual(controller.viewModelForTesting?.selectedPresetID, formal.id)
+    }
+
+    /// While the overlay is up TransFlex is the active app, so ⌘C would copy
+    /// from the overlay instead of the app the user selected in.
+    func testSelectionShortcutsOnlyBeepWhileSelectingAnArea() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsCapture = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.area.captures == 1 }, "the overlay is up")
+
+        controller.quickTranslate(presetID: preset.id)
+        controller.quickReplace(presetID: preset.id)
+
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(copyCount, 0, "Translate Selection copies nothing")
+        XCTAssertEqual(replaceCopies, 0, "Replace Selection copies nothing")
+        area.pendingCapture?.resume(returning: nil)
+    }
+
+    /// The popup would take the keyboard from the overlay, and Esc with it.
+    func testPopupShortcutsOnlyBeepWhileSelectingAnArea() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsCapture = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.area.captures == 1 }, "the overlay is up")
+
+        controller.toggle()
+        XCTAssertFalse(controller.isVisible, "Open Popup")
+        controller.openForPreset(id: preset.id)
+        XCTAssertFalse(controller.isVisible, "a preset's Choose shortcut")
+
+        area.pendingCapture?.resume(returning: nil)
+    }
+
+    func testOpenPopupHidesBeforeTheCapture() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        controller.show()
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.area.captures == 1 }, "captured")
+        XCTAssertEqual(area.popupVisibleAtCapture, [false])
+    }
+
+    func testWithoutScreenRecordingThePopupShowsThePermissionCard() async throws {
+        let preset = try useTranslateArea(readsImages: true)
+        area.capture = .failure(AreaCapture.Failure.screenRecordingNotGranted)
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .screenRecordingRequired }, "the card shows")
+        XCTAssertTrue(controller.isVisible)
+        XCTAssertEqual(controller.viewModelForTesting?.isOutputOnly, true)
+        XCTAssertNil(selectionBanner)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(area.reads, 0)
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+        XCTAssertNil(provider.capturedImage)
+    }
+
+    func testShowTextShowsWhatWasReadOrTheArea() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .done(result: "Không thể kết nối") }, "translated")
+        controller.viewModelForTesting?.showInput()
+        XCTAssertEqual(controller.viewModelForTesting?.inputText, "Unable to connect to the server.")
+        XCTAssertEqual(controller.viewModelForTesting?.isOutputOnly, false, "the text read is editable")
+        controller.hide()
+
+        let imagePreset = try useTranslateArea(readsImages: true)
+        controller.translateArea(presetID: imagePreset.id)
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .done(result: "Không thể kết nối") }, "translated")
+        controller.viewModelForTesting?.showInput()
+        XCTAssertNotNil(controller.viewModelForTesting?.attachedImage)
+    }
+
+    func testSecretInTheTextReadOpensTheCardAndSendsNothing() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.text = .success("deploy with \(SecretScannerTests.githubToken) today")
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.isSecretCard(self.controller.viewModelForTesting?.state) }, "the card shows")
+        XCTAssertTrue(controller.isVisible)
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+    }
+
+    func testHistoryKeepsTheTextReadOrMarksTheImage() async throws {
+        let history = try HistoryStore(inMemory: true)
+        let preset = try useTranslateArea(readsImages: false, history: history)
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ (try? history.allEntries().count) == 1 }, "saved")
+        let read = try XCTUnwrap(history.allEntries().first)
+        XCTAssertEqual(read.inputText, "Unable to connect to the server.")
+        XCTAssertFalse(read.hadImage)
+        controller.hide()
+
+        let imagePreset = try useTranslateArea(readsImages: true, history: history)
+        controller.translateArea(presetID: imagePreset.id)
+        try await waitUntil({ (try? history.allEntries().count) == 2 }, "saved")
+        XCTAssertEqual(try history.allEntries().filter(\.hadImage).count, 1)
+    }
+
+    func testReadingThatEndsAfterThePopupHidSendsNothing() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsRead = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.area.reads == 1 }, "reading")
+
+        controller.hide()
+        area.pendingRead?.resume(returning: "Hello")
+
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertFalse(controller.isVisible)
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+    }
+
+    func testStopWhileReadingClosesThePopupAndSendsNothing() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsRead = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.controller.viewModelForTesting?.state == .readingText }, "reading")
+
+        controller.viewModelForTesting?.stop()
+        XCTAssertFalse(controller.isVisible)
+        area.pendingRead?.resume(returning: "Hello")
+
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+    }
+
+    func testCaptureFailureOffersRetry() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.capture = .failure(NSError(
+            domain: "SCStreamErrorDomain", code: -3801,
+            userInfo: [NSLocalizedDescriptionKey: "The display could not be captured."]
+        ))
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.selectionBanner != nil }, "banner shown")
+        XCTAssertEqual(selectionBanner?.title, "Couldn't capture the screen")
+        XCTAssertEqual(selectionBanner?.canRetry, true)
+        area.capture = .success(nil)
+        hud.model.onRetry()
+        try await waitUntil({ self.area.captures == 2 }, "Retry runs Translate area again")
+    }
+
+    func testCaptureFailureGivesAReadableReason() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.capture = .failure(AreaCapture.Failure.noDisplays)
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.selectionBanner != nil }, "banner shown")
+        let message = try XCTUnwrap(selectionBanner?.message)
+        XCTAssertFalse(message.isEmpty)
+        XCTAssertFalse(message.contains("AreaCapture"), "not Swift's own description of the error: \(message)")
+    }
+
+    func testReadingFailureShowsABannerWithoutRetry() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.text = .failure(NSError(
+            domain: "VNErrorDomain", code: 9, userInfo: [NSLocalizedDescriptionKey: "The request failed."]
+        ))
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.selectionBanner != nil }, "banner shown")
+        XCTAssertEqual(selectionBanner?.title, "Couldn't read the text")
+        XCTAssertEqual(selectionBanner?.canRetry, false)
+        XCTAssertFalse(controller.isVisible)
+        XCTAssertTrue(provider.capturedMessages.isEmpty)
+    }
+
+    func testRetryAfterAProviderFailureSendsTheSameImage() async throws {
+        let preset = try useTranslateArea(readsImages: true)
+        provider.scriptedEvents = []
+        provider.scriptedError = LLMError.offline
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.selectionBanner != nil }, "banner shown")
+        let sent = try XCTUnwrap(provider.capturedImage)
+        provider.capturedImage = nil
+        provider.scriptedError = nil
+        provider.scriptedEvents = [.textDelta("Không thể kết nối"), .stop(reason: .complete)]
+
+        hud.model.onRetry()
+
+        try await waitUntil({ self.provider.capturedImage != nil }, "sent again")
+        XCTAssertEqual(provider.capturedImage, sent)
+        XCTAssertEqual(area.captures, 1, "the screen is not captured again")
+    }
+
+    /// The fake area is 40×20 px, red on the left and blue on the right.
+    func testTheImageSentIsTheDraggedAreaItself() async throws {
+        let preset = try useTranslateArea(readsImages: true)
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.provider.capturedImage != nil }, "sent")
+        let sent = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(provider.capturedImage)))
+        XCTAssertEqual(sent.pixelsWide, 40)
+        XCTAssertEqual(sent.pixelsHigh, 20)
+        let left = try XCTUnwrap(sent.colorAt(x: 5, y: 10)?.usingColorSpace(.deviceRGB))
+        let right = try XCTUnwrap(sent.colorAt(x: 34, y: 10)?.usingColorSpace(.deviceRGB))
+        XCTAssertGreaterThan(left.redComponent, 0.8)
+        XCTAssertLessThan(left.blueComponent, 0.2)
+        XCTAssertGreaterThan(right.blueComponent, 0.8)
+        XCTAssertLessThan(right.redComponent, 0.2)
+    }
+
+    /// A banner left from an earlier shortcut must not end up in the capture.
+    func testABannerOnScreenIsGoneBeforeTheCapture() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        hud.showSelectionFailed(SelectionBanner(
+            title: "No text found", message: "Select an area with text in it.", canRetry: false
+        )) {}
+        XCTAssertTrue(hud.isShowing)
+        area.holdsCapture = true
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.area.captures == 1 }, "capturing")
+        XCTAssertFalse(hud.isShowing)
+        area.pendingCapture?.resume(returning: nil)
+    }
+
+    /// Esc on the overlay hands the shortcuts back: Open Popup opens again.
+    func testOpenPopupWorksAgainOnceTheAreaIsCancelled() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsCapture = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.area.captures == 1 }, "the overlay is up")
+
+        area.pendingCapture?.resume(returning: nil)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        controller.toggle()
+
+        XCTAssertTrue(controller.isVisible)
+    }
+
+    func testReadingFailureBannerSaysWhy() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.text = .failure(NSError(
+            domain: "VNErrorDomain", code: 9, userInfo: [NSLocalizedDescriptionKey: "The request failed."]
+        ))
+
+        controller.translateArea(presetID: preset.id)
+
+        try await waitUntil({ self.selectionBanner != nil }, "banner shown")
+        XCTAssertEqual(selectionBanner, SelectionBanner(
+            title: "Couldn't read the text", message: "The request failed.", canRetry: false
+        ))
+    }
+
+    /// History offers Translate again for the text read on this Mac, and not
+    /// for an area sent as an image, the same as a pasted image.
+    func testHistoryOffersTranslateAgainOnlyForTheTextRead() async throws {
+        let history = try HistoryStore(inMemory: true)
+        let preset = try useTranslateArea(readsImages: false, history: history)
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ (try? history.allEntries().count) == 1 }, "saved")
+        controller.hide()
+        let imagePreset = try useTranslateArea(readsImages: true, history: history)
+        controller.translateArea(presetID: imagePreset.id)
+        try await waitUntil({ (try? history.allEntries().count) == 2 }, "saved")
+
+        let entries = try history.allEntries()
+        let read = try XCTUnwrap(entries.first { !$0.hadImage })
+        let image = try XCTUnwrap(entries.first { $0.hadImage })
+        XCTAssertEqual(HistoryText.translateAgain(read, presetModelID: "m1"), .enabled)
+        XCTAssertEqual(HistoryText.translateAgain(image, presetModelID: "m1"), .hidden)
+    }
+
+    /// Reading text on this Mac is Translate Area's alone: an image dropped,
+    /// chosen or pasted into the Popup of a preset that cannot read images is
+    /// still refused, and neither read nor sent.
+    func testImagesAddedInThePopupOfAPresetThatCannotReadImagesAreRefusedNotRead() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        controller.openForPreset(id: preset.id)
+        let vm = try XCTUnwrap(controller.viewModelForTesting)
+        XCTAssertEqual(vm.selectedPresetID, preset.id)
+        let image = NSImage(cgImage: area.image, size: NSSize(width: 40, height: 20))
+        let refusal = "This preset can't read images. Turn on Reads images in Settings → Presets, or switch to a preset that has it on."
+
+        vm.attachImage(image, source: .drag)
+        XCTAssertEqual(vm.attachError, refusal, "drop")
+
+        vm.attachError = nil
+        vm.imageFilePicker = { ImageFilePicker.Picked(image: image, fileSizeBytes: 1_000, errorMessage: nil) }
+        vm.chooseImageFile()
+        try await waitUntil({ vm.attachError != nil }, "the chosen file is refused")
+        XCTAssertEqual(vm.attachError, refusal, "choose file")
+
+        vm.attachError = nil
+        pasteboard.clearContents()
+        pasteboard.writeObjects([image])
+        vm.pasteImageAndTranslate()
+        XCTAssertEqual(vm.attachError, refusal, "paste")
+
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertNil(vm.attachedImage)
+        XCTAssertEqual(area.reads, 0, "no text is read from the image")
+        XCTAssertNil(provider.capturedConfig, "nothing is sent")
     }
 }

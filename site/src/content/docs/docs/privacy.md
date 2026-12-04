@@ -47,6 +47,17 @@ A clipboard manager may record these short-lived entries.
 
 Only Translate selection and Replace selection use it, to press <kbd>⌘</kbd> <kbd>C</kbd> and <kbd>⌘</kbd> <kbd>V</kbd> for you in the app in front. The Popup works without it.
 
+## The Screen Recording permission
+
+Only Translate area uses it, and only after you press its shortcut. TransFlex then takes one still image of each display, shows it while you drag, and keeps just the area you drag over. Nothing is captured at any other time, and the stills are not saved.
+
+- A preset with **Reads images** on sends that area to its provider as an image.
+- Any other preset sends only the text macOS reads from the area. The reading happens on your Mac, the image never leaves it, and the text goes through the Secret check like any other.
+
+macOS applies the permission only after it quits and reopens TransFlex.
+
+On macOS 15 and later, macOS may also ask to let TransFlex “bypass the system private window picker and directly access your screen and audio”: at the first capture after you turn the permission on, and again from time to time. Choose **Allow**. The alert ends the selection on screen, so press the shortcut again. macOS asks because TransFlex captures the screen without the macOS window picker, which can pick a whole window, app or display but not an area.
+
 ## Check it yourself
 
 TransFlex is open source. The code is on [GitHub](https://github.com/dratct/TransFlex).
