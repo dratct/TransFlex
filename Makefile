@@ -53,9 +53,11 @@ _build-fast:
 release:
 	@scripts/build.sh --release
 
-# ONLY="ClassA ClassB" runs just those test classes.
+# ONLY="ClassA ClassB" runs just those test classes. xcodebuild hands the
+# tests only TEST_RUNNER_-prefixed variables, so CI (set by GitHub Actions)
+# is passed on that way for the tests that skip on a runner.
 test:
-	@xcodebuild -scheme TransFlex -derivedDataPath DerivedData -destination 'platform=macOS' $(TEST_SIGNING) test $(foreach class,$(ONLY),-only-testing:TransFlexTests/$(class))
+	@$(if $(CI),TEST_RUNNER_CI=$(CI) )xcodebuild -scheme TransFlex -derivedDataPath DerivedData -destination 'platform=macOS' $(TEST_SIGNING) test $(foreach class,$(ONLY),-only-testing:TransFlexTests/$(class))
 
 # Once per machine: creates the Debug build's own keychain and its password file. Running it
 # again keeps both. Point the Debug build at it with the line it prints.
