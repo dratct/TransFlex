@@ -118,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hotkey.unregister(.preset(id))
             hotkey.unregister(.presetQuickPopup(id))
             hotkey.unregister(.presetQuickReplace(id))
+            hotkey.unregister(.presetQuickArea(id))
         }
 
         let toAdd = newIDs.subtracting(registeredPresetIDs)
@@ -132,6 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             hotkey.register(.presetQuickReplace(preset.id)) { [weak popup] in
                 popup?.quickReplace(presetID: preset.id)
+            }
+            hotkey.register(.presetQuickArea(preset.id)) { [weak popup] in
+                popup?.translateArea(presetID: preset.id)
             }
         }
         registeredPresetIDs = newIDs

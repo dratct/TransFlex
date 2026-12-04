@@ -483,6 +483,21 @@ final class PopupViewModelQuickModeTests: XCTestCase {
         XCTAssertEqual(vm.state, .idle)
     }
 
+    func testStopWhileReadingTextClosesThePopup() throws {
+        let vm = makeViewModel()
+        var dismissed = 0
+        vm.onDismissRequest = { dismissed += 1 }
+        vm.presentReadingText(presetID: try XCTUnwrap(presetStore.presets.first).id)
+        XCTAssertEqual(vm.state, .readingText)
+        XCTAssertTrue(vm.isOutputOnly)
+
+        vm.stop()
+
+        XCTAssertEqual(dismissed, 1)
+        vm.popupDidHide()
+        XCTAssertEqual(vm.state, .idle, "a read that ends after the popup hid finds nothing to continue")
+    }
+
     func testStoppedResultIsNotRecorded() async throws {
         let history = try HistoryStore(inMemory: true)
         let vm = try await streamingViewModel(received: "Bonj", history: history)
@@ -1001,6 +1016,10 @@ final class PopupEscapeTests: XCTestCase {
 
     func testStoppedResultClosesLikeDone() {
         XCTAssertEqual(PopupEscape.action(for: .done(result: "x", stopped: true), isOutputOnly: false), .close)
+    }
+
+    func testReadingTextCloses() {
+        XCTAssertEqual(PopupEscape.action(for: .readingText, isOutputOnly: true), .close)
     }
 
     func testStreamingStops() {

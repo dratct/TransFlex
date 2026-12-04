@@ -37,6 +37,12 @@ struct PopupOutputSection: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
+        case .readingText:
+            HStack(spacing: Spacing.s) {
+                TypingIndicator()
+                Text("Reading text…").foregroundStyle(.secondary)
+            }
+            .padding(.top, Spacing.s)
         case .streaming(let accumulated):
             if accumulated.isEmpty {
                 TypingIndicator().padding(.top, Spacing.s)

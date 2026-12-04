@@ -102,7 +102,7 @@ struct PopupView: View {
     /// False while a `Notice` card stands in for the columns.
     private var showsColumns: Bool {
         switch viewModel.state {
-        case .idle, .streaming, .done, .error(_, .some): return true
+        case .idle, .readingText, .streaming, .done, .error(_, .some): return true
         case .error(_, nil), .missingKey, .keyRejected, .secretFound, .accessibilityRequired: return false
         }
     }
@@ -227,7 +227,7 @@ struct PopupView: View {
             }
             .background(HeightReporter { viewModel.reportOutputHeight(visible: $0, from: .permissionCard) })
             .padding(.horizontal, Spacing.l)
-        case .idle, .streaming, .done, .error:
+        case .idle, .readingText, .streaming, .done, .error:
             columns
         }
     }

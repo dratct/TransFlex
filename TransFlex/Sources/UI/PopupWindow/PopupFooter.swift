@@ -57,6 +57,8 @@ enum PopupFooter {
         switch state {
         case .idle:
             return showText + [Item(action: .translate, prominence: .primary)]
+        case .readingText:
+            return [Item(action: .stop, prominence: .secondary)]
         case .streaming:
             return (isOutputOnly ? showText : toggleText) + [Item(action: .stop, prominence: .secondary)]
         case .done:

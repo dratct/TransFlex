@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 public final class PopupWindowController {
     private static let logger = Logger(subsystem: "io.aiaz.transflex", category: "Popup")
+    private static let areaLogger = Logger(subsystem: "io.aiaz.transflex", category: "TranslateArea")
 
     private let panel: PopupPanel
     private static let defaultSize = NSSize(width: 480, height: 320)
@@ -19,6 +20,13 @@ public final class PopupWindowController {
     private let selection: SelectionCapture
     private let copySelectionOverride: (@MainActor () async throws -> String)?
     private let replaceCoordinator: QuickReplaceCoordinator
+    private let captureArea: @MainActor () async throws -> CGImage?
+    private let recognizeText: @MainActor (CGImage) async throws -> String
+    /// From a Translate Area press until its area is captured and its text
+    /// read; another press meanwhile only beeps.
+    private var isRunningArea = false
+    /// The area the image route sent last, for the failure banner's Retry.
+    private var lastAreaImage: NSImage?
     let replaceHUD: ReplaceHUD
     private var cancellables: Set<AnyCancellable> = []
     /// True while a pinned popup is ordered out and straight back in, so
@@ -41,13 +49,17 @@ public final class PopupWindowController {
         translationService: TranslationService? = nil,
         pasteboard: PasteboardHelper = PasteboardHelper(),
         defaults: UserDefaults = .standard,
-        secretCheck: SecretCheck? = nil
+        secretCheck: SecretCheck? = nil,
+        captureArea: (@MainActor () async throws -> CGImage?)? = nil,
+        recognizeText: (@MainActor (CGImage) async throws -> String)? = nil
     ) {
         let secretCheck = secretCheck ?? .live(defaults: defaults)
         let escapeHold = escapeHold ?? GlobalEscapeHold()
         self.presetStore = presetStore
         self.defaults = defaults
         self.copySelectionOverride = copySelection
+        self.captureArea = captureArea ?? { try await AreaCapture.run() }
+        self.recognizeText = recognizeText ?? { try await TextRecognizer.text(in: $0) }
         let selection = selection ?? SelectionCapture()
         self.selection = selection
         self.replaceHUD = hud ?? ReplaceHUD(escapeHold: escapeHold)
@@ -194,6 +206,7 @@ public final class PopupWindowController {
         }
         hide()
         replaceHUD.hideBanner()
+        lastAreaImage = nil
         Task { @MainActor in
             do {
                 let text = try await copySelectedText()
@@ -226,13 +239,98 @@ public final class PopupWindowController {
             hide()
             replaceHUD.showSelectionFailed(banner) { [weak self] in
                 guard let self else { return }
-                if let copiedText {
+                if let lastAreaImage {
+                    translateAreaImage(lastAreaImage, presetID: presetID)
+                } else if let copiedText {
                     translateSelection(copiedText, presetID: presetID)
                 } else {
                     quickTranslate(presetID: presetID)
                 }
             }
         }
+    }
+
+    /// Freezes the screen, lets the user drag over an area, and shows only its
+    /// translation. A preset that reads images is sent the area itself; any
+    /// other is sent the text read from it on this Mac (CONTEXT.md › Translate
+    /// Area). The popup hides first, so it is not in the capture.
+    public func translateArea(presetID: UUID) {
+        guard !replaceCoordinator.isRunning, !replaceHUD.isRunning, !isRunningArea else { return NSSound.beep() }
+        if isPinned {
+            replaceHUD.hideBanner()
+            replaceHUD.showSelectionFailed(.pinnedArea) {}
+            return
+        }
+        hide()
+        replaceHUD.hideBanner()
+        lastAreaImage = nil
+        isRunningArea = true
+        Task { @MainActor [weak self] in
+            await self?.runTranslateArea(presetID: presetID)
+            self?.isRunningArea = false
+        }
+    }
+
+    private func runTranslateArea(presetID: UUID) async {
+        let image: CGImage
+        do {
+            guard let captured = try await captureArea() else { return }
+            image = captured
+        } catch {
+            if error as? AreaCapture.Failure == .screenRecordingNotGranted {
+                showQuickError(error, presetID: presetID)
+            } else {
+                showAreaBanner(.captureFailed(error)) { [weak self] in self?.translateArea(presetID: presetID) }
+            }
+            return
+        }
+        guard let preset = presetStore.presets.first(where: { $0.id == presetID }) else { return }
+        if preset.supportsVision {
+            Self.areaLogger.info("Route: image")
+            let areaImage = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
+            lastAreaImage = areaImage
+            translateAreaImage(areaImage, presetID: presetID)
+            return
+        }
+        Self.areaLogger.info("Route: ocr")
+        viewModel?.presentReadingText(presetID: presetID)
+        showOutputOnly()
+        let start = Date()
+        let text: String
+        do {
+            text = try await recognizeText(image)
+        } catch {
+            guard isStillReadingText else { return }
+            hide()
+            showAreaBanner(.readFailed(error)) {}
+            return
+        }
+        let elapsedMs = Date().timeIntervalSince(start) * 1000
+        Self.areaLogger.info("Read text in \(elapsedMs, privacy: .public) ms")
+        // Stop, Esc or another shortcut ended the wait: the text is dropped.
+        guard isStillReadingText else { return }
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            hide()
+            showAreaBanner(.noTextFound) {}
+            return
+        }
+        translateSelection(text, presetID: presetID)
+    }
+
+    private var isStillReadingText: Bool {
+        panel.isVisible && viewModel?.state == .readingText
+    }
+
+    private func translateAreaImage(_ image: NSImage, presetID: UUID) {
+        viewModel?.startQuickImageTranslation(image: image, presetID: presetID)
+        showOutputOnly()
+    }
+
+    /// A Replace run started meanwhile keeps its capsule; the banner would
+    /// take its place.
+    private func showAreaBanner(_ banner: SelectionBanner, onRetry: @escaping () -> Void) {
+        guard !replaceHUD.isRunning else { return NSSound.beep() }
+        replaceHUD.showSelectionFailed(banner, onRetry: onRetry)
     }
 
     private func copySelectedText() async throws -> String {

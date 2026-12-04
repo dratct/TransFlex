@@ -267,6 +267,8 @@ final class PopupViewModel: ObservableObject {
     /// attached image, or set aside behind a selection shortcut's result.
     /// The Output-only popup's own text never becomes a Draft.
     func popupDidHide() {
+        // A read that ends now finds nothing to continue.
+        if state == .readingText { state = .idle }
         approvedSecretText = nil
         wantsOriginalHidden = false
         if isStopped(textBeforeImage, presetID: selectedPresetID, sentAnyway: sentAnywayDraft) {
@@ -405,8 +407,13 @@ final class PopupViewModel: ObservableObject {
         inputFocusRequest &+= 1
     }
 
-    /// Stop button and Esc while streaming.
+    /// Stop button and Esc while streaming. While Translate Area reads text
+    /// there is nothing to keep, so Stop closes the popup.
     func stop() {
+        if state == .readingText {
+            onDismissRequest?()
+            return
+        }
         guard case .streaming(let received) = state, !received.isEmpty else { return cancelStream() }
         // Set before cancelling: the result never leaves the screen, so Hide text holds.
         state = .done(result: received, stopped: true)
@@ -511,6 +518,34 @@ final class PopupViewModel: ObservableObject {
         inputText = text
         isOutputOnly = true
         translate()
+    }
+
+    /// Translate Area on a preset that does not read images: the popup waits
+    /// while the text in the area is read on this Mac.
+    func presentReadingText(presetID: UUID) {
+        resetForSelection()
+        selectedPresetID = presetID
+        isOutputOnly = true
+        state = .readingText
+    }
+
+    /// Translate Area on a preset that reads images: the area goes to the
+    /// model as an attached image, and only the result shows.
+    func startQuickImageTranslation(image: NSImage, presetID: UUID) {
+        resetForSelection()
+        selectedPresetID = presetID
+        // Set first: a refused image goes to `presentQuickError`, whose reset
+        // must keep the Popup's session set aside above.
+        isOutputOnly = true
+        switch ImageTranslationCoordinator.validateAndWrap(image, source: .area, fileSizeBytes: nil) {
+        case .ok(let input):
+            attachedImage = input
+            translate()
+        case .tooLarge(let reason):
+            presentQuickError(reason, presetID: presetID)
+        case .unsupportedFormat:
+            presentQuickError("Unsupported image format.", presetID: presetID)
+        }
     }
 
     /// Translates a History entry again in the full popup, with the preset it
@@ -767,6 +802,9 @@ enum OutputMeasureSource {
 
 enum PopupState: Equatable {
     case idle
+    /// Translate Area is reading the text in the selected area on this Mac;
+    /// nothing has been sent yet.
+    case readingText
     case streaming(accumulated: String)
     /// `stopped`: the user pressed Stop; the text is what arrived before it.
     case done(result: String, stopped: Bool = false)

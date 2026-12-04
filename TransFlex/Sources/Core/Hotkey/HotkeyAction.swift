@@ -9,6 +9,8 @@ public enum HotkeyAction: Hashable {
     case presetQuickPopup(UUID)
     /// Translate the current selection and paste the result over it.
     case presetQuickReplace(UUID)
+    /// Translate an area of the screen the user drags over.
+    case presetQuickArea(UUID)
 }
 
 extension HotkeyAction {
@@ -19,6 +21,7 @@ extension HotkeyAction {
         case .preset(let id): return .preset(id)
         case .presetQuickPopup(let id): return .presetQuickPopup(id)
         case .presetQuickReplace(let id): return .presetQuickReplace(id)
+        case .presetQuickArea(let id): return .presetQuickArea(id)
         }
     }
 }
@@ -54,8 +57,12 @@ extension KeyboardShortcuts.Name {
         Self("preset-\(id.uuidString)-replace")
     }
 
+    static func presetQuickArea(_ id: UUID) -> Self {
+        Self("preset-\(id.uuidString)-area")
+    }
+
     /// Every per-preset name, so add/remove paths cannot miss one.
     static func allPresetNames(_ id: UUID) -> [Self] {
-        [.preset(id), .presetQuickPopup(id), .presetQuickReplace(id)]
+        [.preset(id), .presetQuickPopup(id), .presetQuickReplace(id), .presetQuickArea(id)]
     }
 }
