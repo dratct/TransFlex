@@ -3,8 +3,8 @@ import SwiftUI
 /// Shown in the output area when Translate Area needs the Screen Recording
 /// grant. It has no confirmed state: macOS applies the grant only after it
 /// quits and reopens the app, so a step says to choose that. On macOS 15 and
-/// later the first capture after the grant also asks the user to let the app
-/// bypass the system picker, and that alert ends the selection on screen.
+/// later the first capture after the grant may also ask the user to let the
+/// app bypass the system picker; that alert ends the selection on screen.
 struct ScreenRecordingPermissionCard: View {
     /// The name System Settings lists, so the card and the pane read the same.
     private var appName: String { AccessibilityPermission.listedAppName }

@@ -56,7 +56,7 @@ Chỉ Translate area dùng quyền này, và chỉ sau khi bạn bấm phím t�
 
 macOS chỉ áp dụng quyền này sau khi thoát và mở lại TransFlex.
 
-Từ macOS 15, macOS còn hỏi bạn có cho TransFlex “bypass the system private window picker and directly access your screen and audio” không: ở lần chụp đầu tiên sau khi bạn bật quyền, và thỉnh thoảng sau đó. Chọn **Allow**. Hộp thoại này làm vùng chọn đang hiện đóng lại, nên hãy bấm lại phím tắt. macOS hỏi vì TransFlex chụp màn hình mà không qua bộ chọn cửa sổ của macOS; bộ chọn đó chọn được cả một cửa sổ, một app hay một màn hình, nhưng không chọn được một vùng.
+Từ macOS 15, macOS có thể còn hỏi bạn có cho TransFlex “bypass the system private window picker and directly access your screen and audio” không: ở lần chụp đầu tiên sau khi bạn bật quyền, và thỉnh thoảng sau đó. Chọn **Allow**. Hộp thoại này làm vùng chọn đang hiện đóng lại, nên hãy bấm lại phím tắt. macOS hỏi vì TransFlex chụp màn hình mà không qua bộ chọn cửa sổ của macOS; bộ chọn đó chọn được cả một cửa sổ, một app hay một màn hình, nhưng không chọn được một vùng.
 
 ## Tự kiểm chứng
 
