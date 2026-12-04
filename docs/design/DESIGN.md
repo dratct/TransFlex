@@ -264,8 +264,9 @@ Output-only popup shows its card (see the popup states).
 While the popup is pinned no overlay opens and the banner says "The popup is
 pinned" / "Unpin it to translate an area." (no Retry). During a Replace run,
 or while another Translate Area is selecting or reading, it only beeps. While
-the overlay is up, Translate Selection and Replace Selection only beep too:
-TransFlex is in front then, so there is no selection of theirs to copy.
+the overlay is up every other TransFlex shortcut only beeps too: TransFlex is
+in front then, so Translate Selection and Replace Selection would copy from the
+overlay, and the popup would take its keyboard and Esc.
 
 ## History
 

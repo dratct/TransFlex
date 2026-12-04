@@ -1029,6 +1029,21 @@ extension PopupWindowControllerTests {
         area.pendingCapture?.resume(returning: nil)
     }
 
+    /// The popup would take the keyboard from the overlay, and Esc with it.
+    func testPopupShortcutsOnlyBeepWhileSelectingAnArea() async throws {
+        let preset = try useTranslateArea(readsImages: false)
+        area.holdsCapture = true
+        controller.translateArea(presetID: preset.id)
+        try await waitUntil({ self.area.captures == 1 }, "the overlay is up")
+
+        controller.toggle()
+        XCTAssertFalse(controller.isVisible, "Open Popup")
+        controller.openForPreset(id: preset.id)
+        XCTAssertFalse(controller.isVisible, "a preset's Choose shortcut")
+
+        area.pendingCapture?.resume(returning: nil)
+    }
+
     // C-7
     func testOpenPopupHidesBeforeTheCapture() async throws {
         let preset = try useTranslateArea(readsImages: false)

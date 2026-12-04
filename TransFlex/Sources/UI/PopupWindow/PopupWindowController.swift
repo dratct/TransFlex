@@ -22,7 +22,7 @@ public final class PopupWindowController {
     private let replaceCoordinator: QuickReplaceCoordinator
     private let captureArea: @MainActor () async throws -> CGImage?
     private let recognizeText: @MainActor (CGImage) async throws -> String
-    /// While the overlay is up: any selection shortcut only beeps.
+    /// While the overlay is up every other shortcut only beeps.
     private var isSelectingArea = false
     /// Counts Translate Area presses, so a read the user stopped is not taken
     /// for a later press's when it ends.
@@ -180,6 +180,8 @@ public final class PopupWindowController {
     /// A preset's Open shortcut: selects the preset and gives the popup the
     /// keyboard, opening it first when it is hidden.
     public func openForPreset(id: UUID) {
+        // The popup would take the keyboard, and Esc, from the area overlay.
+        guard !isSelectingArea else { return NSSound.beep() }
         activatePreset(id: id)
         guard panel.isVisible else { return show() }
         // Only a pinned popup is visible without the keyboard.
@@ -432,6 +434,7 @@ public final class PopupWindowController {
 
     /// Toggles popup visibility. If shown, brings to front and focuses.
     public func toggle() {
+        guard !isSelectingArea else { return NSSound.beep() }
         if panel.isVisible {
             hide()
         } else {

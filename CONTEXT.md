@@ -120,7 +120,7 @@ _Avoid_: ignore, bypass, allow.
   so a menu, a tooltip or a video frame stays put while the user drags.
 - While a Replace Selection runs, or another Translate Area is still
   selecting or reading, Translate Area only beeps. While the screen is
-  frozen for a selection, Translate Selection and Replace Selection only beep.
+  frozen for a selection, every other TransFlex shortcut only beeps.
 - A preset chosen while Translate Area reads the text is the one that
   translates it.
 - When macOS reads no text in the area, the user is told so and nothing is
