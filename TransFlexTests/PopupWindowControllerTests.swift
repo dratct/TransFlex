@@ -862,7 +862,6 @@ extension PopupWindowControllerTests {
 
     private var sentText: String { provider.capturedMessages.map { "\($0)" }.joined(separator: "\n") }
 
-    // C-9
     func testAreaOnAPresetThatCannotReadImagesSendsOnlyTheTextItRead() async throws {
         let preset = try useTranslateArea(readsImages: false)
         area.holdsRead = true
@@ -879,7 +878,6 @@ extension PopupWindowControllerTests {
         XCTAssertTrue(sentText.contains("Unable to connect to the server."), sentText)
     }
 
-    // C-10
     func testAreaOnAPresetThatReadsImagesSendsTheImage() async throws {
         let preset = try useTranslateArea(readsImages: true)
 
@@ -892,7 +890,6 @@ extension PopupWindowControllerTests {
         XCTAssertEqual(controller.viewModelForTesting?.isOutputOnly, true)
     }
 
-    // C-11
     func testAreaWithNoTextShowsABannerAndSendsNothing() async throws {
         let preset = try useTranslateArea(readsImages: false)
         area.text = .success("  \n")
@@ -907,7 +904,6 @@ extension PopupWindowControllerTests {
         XCTAssertTrue(provider.capturedMessages.isEmpty)
     }
 
-    // C-8
     func testCancelledAreaDoesNothing() async throws {
         let preset = try useTranslateArea(readsImages: false)
         area.capture = .success(nil)
@@ -922,7 +918,6 @@ extension PopupWindowControllerTests {
         XCTAssertTrue(provider.capturedMessages.isEmpty)
     }
 
-    // C-13
     func testPinnedPopupRefusesTranslateArea() async throws {
         let preset = try useTranslateArea(readsImages: false)
         let frame = showPinnedPopup()
@@ -939,7 +934,6 @@ extension PopupWindowControllerTests {
         XCTAssertEqual(controller.viewModelForTesting?.inputText, "draft")
     }
 
-    // C-14
     func testTranslateAreaDuringAReplaceRunOnlyBeeps() async throws {
         let preset = try useTranslateArea(readsImages: false)
         hud.showTranslating(presetName: "EN") {}
@@ -1044,7 +1038,6 @@ extension PopupWindowControllerTests {
         area.pendingCapture?.resume(returning: nil)
     }
 
-    // C-7
     func testOpenPopupHidesBeforeTheCapture() async throws {
         let preset = try useTranslateArea(readsImages: false)
         controller.show()
@@ -1055,7 +1048,6 @@ extension PopupWindowControllerTests {
         XCTAssertEqual(area.popupVisibleAtCapture, [false])
     }
 
-    // C-4
     func testWithoutScreenRecordingThePopupShowsThePermissionCard() async throws {
         let preset = try useTranslateArea(readsImages: true)
         area.capture = .failure(AreaCapture.Failure.screenRecordingNotGranted)
@@ -1072,7 +1064,6 @@ extension PopupWindowControllerTests {
         XCTAssertNil(provider.capturedImage)
     }
 
-    // C-12
     func testShowTextShowsWhatWasReadOrTheArea() async throws {
         let preset = try useTranslateArea(readsImages: false)
         controller.translateArea(presetID: preset.id)
@@ -1089,7 +1080,6 @@ extension PopupWindowControllerTests {
         XCTAssertNotNil(controller.viewModelForTesting?.attachedImage)
     }
 
-    // C-15
     func testSecretInTheTextReadOpensTheCardAndSendsNothing() async throws {
         let preset = try useTranslateArea(readsImages: false)
         area.text = .success("deploy with \(SecretScannerTests.githubToken) today")
@@ -1101,7 +1091,6 @@ extension PopupWindowControllerTests {
         XCTAssertTrue(provider.capturedMessages.isEmpty)
     }
 
-    // C-16
     func testHistoryKeepsTheTextReadOrMarksTheImage() async throws {
         let history = try HistoryStore(inMemory: true)
         let preset = try useTranslateArea(readsImages: false, history: history)
@@ -1118,7 +1107,6 @@ extension PopupWindowControllerTests {
         XCTAssertEqual(try history.allEntries().filter(\.hadImage).count, 1)
     }
 
-    // C-20
     func testReadingThatEndsAfterThePopupHidSendsNothing() async throws {
         let preset = try useTranslateArea(readsImages: false)
         area.holdsRead = true
@@ -1147,7 +1135,6 @@ extension PopupWindowControllerTests {
         XCTAssertTrue(provider.capturedMessages.isEmpty)
     }
 
-    // C-21
     func testCaptureFailureOffersRetry() async throws {
         let preset = try useTranslateArea(readsImages: false)
         area.capture = .failure(NSError(
@@ -1192,7 +1179,6 @@ extension PopupWindowControllerTests {
         XCTAssertTrue(provider.capturedMessages.isEmpty)
     }
 
-    // C-22
     func testRetryAfterAProviderFailureSendsTheSameImage() async throws {
         let preset = try useTranslateArea(readsImages: true)
         provider.scriptedEvents = []
