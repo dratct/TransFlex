@@ -20,6 +20,8 @@ final class PopupPanel: NSPanel {
     var onTranslateAgainCommand: (() -> Bool)?
     /// ⌘P — pins or unpins the popup.
     var onPinCommand: (() -> Void)?
+    /// ⌘M — shows the Translation as Markdown or as plain text.
+    var onMarkdownCommand: (() -> Void)?
 
     init(contentRect: NSRect) {
         // Borderless panel — no `.titled`, so AppKit draws no titlebar, no
@@ -113,6 +115,10 @@ final class PopupPanel: NSPanel {
         }
         if mods == .command, event.charactersIgnoringModifiers == "p", let onPinCommand {
             onPinCommand()
+            return true
+        }
+        if mods == .command, event.charactersIgnoringModifiers == "m", let onMarkdownCommand {
+            onMarkdownCommand()
             return true
         }
         // Checked before the responder chain, so a text selection in the

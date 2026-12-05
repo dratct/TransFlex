@@ -149,13 +149,13 @@ struct PopupView: View {
             PresetPickerView(viewModel: viewModel)
                 .focusable(false)
             Spacer()
-            ForEach(PopupHeader.items(isPinned: viewModel.isPinned), id: \.action) { item in
+            ForEach(PopupHeader.items(isPinned: viewModel.isPinned, isMarkdownViewOn: viewModel.isMarkdownViewOn), id: \.action) { item in
                 headerButton(item)
             }
         }
     }
 
-    /// ⌘, and ⌘P are also caught by `PopupPanel`, where a focused editor
+    /// ⌘, ⌘P and ⌘M are also caught by `PopupPanel`, where a focused editor
     /// cannot swallow them.
     @ViewBuilder
     private func headerButton(_ item: PopupHeader.Item) -> some View {
@@ -168,7 +168,8 @@ struct PopupView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(item.action == .pin && viewModel.isPinned ? AnyShapeStyle(Color.accentText) : AnyShapeStyle(.secondary))
+        .foregroundStyle(isLit(item.action) ? AnyShapeStyle(Color.accentText) : AnyShapeStyle(.secondary))
+        .disabled(item.action == .markdown && !viewModel.canToggleMarkdownView)
         .focusable(false)
         .help(item.keys.isEmpty ? item.title : "\(item.title) · \(item.keys.joined())")
         .accessibilityLabel(item.title)
@@ -176,7 +177,15 @@ struct PopupView: View {
         switch item.action {
         case .history: button.keyboardShortcut("y", modifiers: .command)
         case .settings: button.keyboardShortcut(",", modifiers: .command)
-        case .pin, .close: button
+        case .markdown, .pin, .close: button
+        }
+    }
+
+    private func isLit(_ action: PopupHeader.Action) -> Bool {
+        switch action {
+        case .pin: viewModel.isPinned
+        case .markdown: viewModel.isMarkdownViewOn
+        case .history, .settings, .close: false
         }
     }
 
@@ -188,6 +197,8 @@ struct PopupView: View {
             AppCommands.openHistory()
         case .settings:
             AppCommands.openSettings()
+        case .markdown:
+            viewModel.toggleMarkdownView()
         case .pin:
             viewModel.togglePin()
         case .close:

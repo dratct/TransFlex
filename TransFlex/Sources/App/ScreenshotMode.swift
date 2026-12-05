@@ -49,6 +49,14 @@ enum ScreenshotMode {
 
     // MARK: - Screens
 
+    /// Sample data: one of each Markdown block, for the Markdown view.
+    private static let markdownSource = """
+    # Release notes
+    **Pin** keeps the popup open while you work in another app.
+    """
+
+    private static let markdownTranslation = SampleText.vietnamese["markdownTranslation"] ?? ""
+
     private static func makeShots() -> [Shot] {
         let presets = samplePresetStore()
         let source = ClipScript.sampleSource
@@ -56,7 +64,7 @@ enum ScreenshotMode {
         let wide = NSSize(width: 832, height: 520)
         let narrow = NSSize(width: 640, height: 520)
 
-        func popup(_ name: String, size: NSSize = wide, input: String = source, cost: String? = nil, pinned: Bool = false, outputOnly: Bool = false, originalHidden: Bool = false, _ state: PopupState) -> Shot {
+        func popup(_ name: String, size: NSSize = wide, input: String = source, cost: String? = nil, pinned: Bool = false, outputOnly: Bool = false, originalHidden: Bool = false, markdown: Bool = false, _ state: PopupState) -> Shot {
             Shot(name: name, size: size) {
                 let vm = PopupViewModel(
                     translationService: TranslationService(provider: { _ in throw ProviderError.unknownProvider(id: "screenshots") }, apiKey: { _ in "" }),
@@ -70,6 +78,7 @@ enum ScreenshotMode {
                 vm.costEstimate = cost
                 if pinned { vm.togglePin() }
                 if originalHidden { vm.hideOriginal() }
+                if markdown { vm.toggleMarkdownView() }
                 return AnyView(PopupView(viewModel: vm))
             }
         }
@@ -86,6 +95,10 @@ enum ScreenshotMode {
             popup("popup-done-original-hidden", cost: "96 tokens · $0.0004", originalHidden: true, .done(result: result)),
             popup("popup-done-original-hidden-narrow", size: narrow, cost: "96 tokens · $0.0004", originalHidden: true, .done(result: result)),
             popup("popup-pinned", cost: "96 tokens · $0.0004", pinned: true, .done(result: result)),
+            popup("popup-done-markdown", size: NSSize(width: 832, height: 980), input: markdownSource, cost: "412 tokens · $0.0011",
+                  markdown: true, .done(result: markdownTranslation)),
+            popup("popup-done-markdown-output-only", size: NSSize(width: 576, height: 980), cost: "412 tokens · $0.0011",
+                  outputOnly: true, markdown: true, .done(result: markdownTranslation)),
             popup("popup-stopped", .done(result: String(result.prefix(40)), stopped: true)),
             popup("popup-partial", .error(message: "The connection closed before the translation finished.", partial: String(result.prefix(40)))),
             popup("popup-error", .error(message: "No internet connection.", partial: nil)),

@@ -9,7 +9,7 @@ final class SampleTextTests: XCTestCase {
 
     func testAMissingOrEmptySampleIsNamed() {
         let partial: [String: String] = ["translation": "Hello", "historyShort": ""]
-        XCTAssertEqual(SampleText.missingKeys(in: partial), ["historyShort", "historyTomorrow", "historyFixSource"])
-        XCTAssertEqual(SampleText.missingKeys(in: [:]).count, 4)
+        XCTAssertEqual(SampleText.missingKeys(in: partial), ["historyShort", "historyTomorrow", "historyFixSource", "markdownTranslation"])
+        XCTAssertEqual(SampleText.missingKeys(in: [:]).count, 5)
     }
 }

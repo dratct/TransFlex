@@ -190,7 +190,7 @@ enum SampleText {
     }()
 
     /// Every sample `--screenshots` and `--clips` draw.
-    static let keys = ["translation", "historyShort", "historyTomorrow", "historyFixSource"]
+    static let keys = ["translation", "historyShort", "historyTomorrow", "historyFixSource", "markdownTranslation"]
 
     static func missingKeys(in strings: [String: String]) -> [String] {
         keys.filter { (strings[$0] ?? "").isEmpty }

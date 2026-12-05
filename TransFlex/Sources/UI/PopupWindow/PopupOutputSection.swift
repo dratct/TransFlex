@@ -49,14 +49,23 @@ struct PopupOutputSection: View {
             if accumulated.isEmpty {
                 TypingIndicator().padding(.top, Spacing.s)
             } else {
-                StreamingTextView(text: accumulated, isStreaming: true)
+                result(accumulated, isStreaming: true)
             }
-        case .done(let result, _):
-            StreamingTextView(text: result, isStreaming: false)
+        case .done(let text, _):
+            result(text, isStreaming: false)
         case .error(_, let partial?):
-            StreamingTextView(text: partial, isStreaming: false)
+            result(partial, isStreaming: false)
         case .idle, .error, .missingKey, .keyRejected, .secretFound, .accessibilityRequired, .screenRecordingRequired:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func result(_ text: String, isStreaming: Bool) -> some View {
+        if viewModel.isMarkdownViewOn {
+            MarkdownView(text: text)
+        } else {
+            StreamingTextView(text: text, isStreaming: isStreaming)
         }
     }
 

@@ -33,6 +33,12 @@ forward and keeps the place it was dragged to. Set with the Pin button or ⌘P.
 A click on it gives it the keyboard; dragging it does not.
 _Avoid_: sticky, always on top, lock.
 
+**Markdown view** — a way of looking at the Translation, turned on and off
+with ⌘M or the Markdown button in the popup header: the result drawn as
+formatted Markdown (headings, lists, quotes, code blocks, tables) instead of
+plain text.
+_Avoid_: preview, rich text, render mode.
+
 **Draft** — what the user typed or attached in the Popup and has not cleared.
 _Avoid_: input state, session.
 
@@ -150,6 +156,13 @@ _Avoid_: ignore, bypass, allow.
   afresh, or New, and it changes nothing in the Draft, History or what Copy
   copies. Attaching an
   image, or a preset's Open shortcut, shows the Original again.
+- While a result is on screen in either popup, ⌘M turns the Markdown view
+  on or off. Every open of the popup starts with plain text; within one open
+  the choice stays through Translate again (⌘↩), New, a preset switch and
+  ⌘I. It changes nothing in History, Copy or Replace Selection, which keep
+  the plain text. In the Markdown view an image shows only its description
+  and is never loaded, HTML shows as text, and only http and https links
+  open.
 - A translation that ends with no text is a failure, shown like any other
   with Retry: it is not copied, and not saved to History.
 - Settings and History are ordinary windows: they stay open when the user

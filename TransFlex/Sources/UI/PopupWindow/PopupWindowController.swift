@@ -120,6 +120,7 @@ public final class PopupWindowController {
             .store(in: &cancellables)
         self.panel.onTranslateAgainCommand = { [weak vm] in vm?.translateAgainIfShown() ?? false }
         self.panel.onPinCommand = { [weak vm] in vm?.togglePin() }
+        self.panel.onMarkdownCommand = { [weak vm] in vm?.toggleMarkdownView() }
         self.panel.onEscape = { [weak self] in self?.handleEscape() }
         self.viewModel = vm
 

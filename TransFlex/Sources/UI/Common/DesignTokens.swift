@@ -37,6 +37,18 @@ enum ReadingType {
     static let columnLabelTracking: CGFloat = 0.66
 }
 
+/// The Markdown view (DESIGN.md › Components › MarkdownView).
+enum MarkdownType {
+    /// `#` is the largest; every level has its own size, the deepest ones
+    /// near the 17pt translation text.
+    static func headingSize(level: Int) -> CGFloat {
+        let sizes: [CGFloat] = [28, 24, 21, 19, 17, 15]
+        return sizes[min(max(level, 1), sizes.count) - 1]
+    }
+    static let headingWeight = Font.Weight.semibold
+    static let blockSpacing: CGFloat = 12
+}
+
 /// The popup's column layout (DESIGN.md › Components › TranslationColumns).
 enum ColumnLayout {
     static let sideMargin: CGFloat = 28
