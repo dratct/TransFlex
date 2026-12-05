@@ -94,6 +94,7 @@ figcaption b { color: var(--label); font-weight: 600; }
 .preset .tile { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; color: #fff; background: linear-gradient(var(--accent-hi), var(--accent)); }
 .preset .meta { font-weight: 400; color: var(--label-3); }
 .tool { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--label-2); }
+.tool[disabled] { opacity: .4; }
 .sp { flex: 1; }
 .sheet { margin: 0 8px; flex: 1; min-height: 0; display: flex; background: var(--sheet); border-radius: var(--r2); box-shadow: 0 0 0 .5px var(--hair-2), 0 1px 2px rgba(0,0,0,.05); overflow: hidden; }
 .sheet.stack { flex-direction: column; }
@@ -325,7 +326,7 @@ figcaption b { color: var(--label); font-weight: 600; }
       <div class="popup" style="width:860px;height:470px">
         <div class="p-head">
           <span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<span class="meta">gpt-6-luna</span><svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span>
-          <span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool" aria-label="Settings"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M"><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span>
+          <span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool" aria-label="Settings"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M" disabled><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span>
         </div>
         <div class="sheet">
           <div class="half" style="justify-content:space-between"><div><div class="lang">Original</div>
@@ -425,7 +426,7 @@ figcaption b { color: var(--label); font-weight: 600; }
   <div class="stage">
     <figure>
       <div class="popup" style="width:640px;height:400px">
-        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M"><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
+        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M" disabled><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
         <div class="notice"><div class="card"><div class="badge warn"><svg class="i xl"><use href="#key"/></svg></div>
           <h3>Add an OpenAI key</h3><p>“Natural EN ↔ VI” uses OpenAI. Add a key in Settings; your text stays here.</p>
           <div class="row"><span class="btn primary">Open Settings<span class="kc"><i>⌘</i><i>,</i></span></span></div></div></div>
@@ -436,7 +437,7 @@ figcaption b { color: var(--label); font-weight: 600; }
 
     <figure>
       <div class="popup" style="width:640px;height:400px">
-        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M"><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
+        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M" disabled><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
         <div class="notice"><div class="card"><div class="badge warn"><svg class="i xl"><use href="#warn"/></svg></div>
           <h3>GitHub token found</h3><p>ghp_…9xQ2 · Not sent to OpenAI. Turn this check off in Settings › General.</p></div></div>
         <div class="p-foot"><span class="sp"></span><span class="btn">Send anyway<span class="kc"><i>⌘</i><i>⇧</i><i>↩</i></span></span><span class="btn primary">Back to text<span class="kc"><i>esc</i></span></span></div>
@@ -568,7 +569,7 @@ figcaption b { color: var(--label); font-weight: 600; }
 
     <figure>
       <div class="popup" style="width:576px;height:410px">
-        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M"><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
+        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M" disabled><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
         <div class="sheet" style="align-items:center"><div class="half" style="justify-content:center;padding-bottom:12px">
           <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><span class="badge acc" style="margin:0;width:36px;height:36px;border-radius:10px;background:linear-gradient(var(--accent-hi),var(--accent));color:#fff"><svg class="i"><use href="#area"/></svg></span>
             <div><div style="font-size:15px;font-weight:600">One permission needed</div><div style="font-size:12px;color:var(--label-2)">TransFlex needs Screen &amp; System Audio Recording to see the area you select.</div></div></div>
@@ -584,7 +585,7 @@ figcaption b { color: var(--label); font-weight: 600; }
 
     <figure>
       <div class="popup" style="width:576px;height:300px">
-        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M"><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
+        <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show Markdown" title="Show Markdown · ⌘M" disabled><svg class="i"><use href="#richtext"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
         <div class="sheet"><div class="half out"><div class="lang">Translation</div>
           <div class="text dim" style="display:flex;align-items:center;gap:8px;font-size:15px"><span class="typing" style="padding-top:0"><i></i><i></i><i></i></span>Reading text…</div></div></div>
         <div class="p-foot"><span class="sp"></span><span class="btn">Stop<span class="kc"><i>esc</i></span></span></div>
