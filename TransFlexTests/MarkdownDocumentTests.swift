@@ -110,4 +110,90 @@ final class MarkdownDocumentTests: XCTestCase {
         XCTAssertEqual(Set(sizes).count, 6, "each level has its own size")
         XCTAssertGreaterThan(sizes[0], ReadingType.translationSize)
     }
+
+    /// The blocks as lines: `- ` or `3. ` opens a list item, `☐ `/`☑ ` a task
+    /// box, `> ` a quote; a line inside an item is indented two spaces.
+    private func outline(_ blocks: [MarkdownBlock]) -> [String] {
+        blocks.flatMap { block -> [String] in
+            switch block.kind {
+            case .heading(let level, let words):
+                return [String(repeating: "#", count: level) + " " + text(words)]
+            case .paragraph(let words):
+                return [text(words)]
+            case .quote(let inner):
+                return outline(inner).map { "> " + $0 }
+            case .list(let ordered, let items):
+                return items.flatMap { item -> [String] in
+                    let box = item.checked.map { $0 ? "☑ " : "☐ " } ?? ""
+                    let marker = (ordered ? "\(item.ordinal)." : "-") + " " + box
+                    return outline(item.blocks).enumerated().map { $0.offset == 0 ? marker + $0.element : "  " + $0.element }
+                }
+            }
+        }
+    }
+
+    func testNestedListsKeepTheirDepthAndOrder() {
+        let document = MarkdownDocument("""
+        - a
+          - b
+            - c
+        - d
+
+        3. three
+        4. four
+           1. inner
+        """)
+
+        XCTAssertEqual(outline(document.blocks), [
+            "- a", "  - b", "    - c", "- d",
+            "3. three", "4. four", "  1. inner",
+        ])
+    }
+
+    func testAnOrderedListKeepsItsNumbers() {
+        let document = MarkdownDocument("2026. A good year.\n\nThen:\n\n1. one\n2. two")
+
+        XCTAssertEqual(outline(document.blocks), ["2026. A good year.", "Then:", "1. one", "2. two"])
+    }
+
+    func testListItemKeepsItsLaterParagraphsAndCode() {
+        let document = MarkdownDocument("""
+        - first
+
+          second
+
+          ```
+          code
+          ```
+        - next
+        """)
+
+        XCTAssertEqual(outline(document.blocks), ["- first", "  second", "  code", "- next"])
+    }
+
+    func testTaskItemsBecomeBoxes() {
+        let document = MarkdownDocument("""
+        - [ ] todo
+        - [x] done
+        - [X] **also** done
+        - plain
+        - [y] not a box
+        """)
+
+        XCTAssertEqual(outline(document.blocks), [
+            "- ☐ todo", "- ☑ done", "- ☑ also done", "- plain", "- [y] not a box",
+        ])
+    }
+
+    func testQuoteKeepsEveryParagraph() {
+        let document = MarkdownDocument("> one *two*\n>\n> three\n>> nested\n\nafter")
+
+        XCTAssertEqual(outline(document.blocks), ["> one two", "> three", "> > nested", "after"])
+    }
+
+    func testListInsideQuote() {
+        let document = MarkdownDocument("> intro\n>\n> - li\n> - lj")
+
+        XCTAssertEqual(outline(document.blocks), ["> intro", "> - li", "> - lj"])
+    }
 }

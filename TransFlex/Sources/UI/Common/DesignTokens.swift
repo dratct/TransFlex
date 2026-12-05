@@ -47,6 +47,18 @@ enum MarkdownType {
     }
     static let headingWeight = Font.Weight.semibold
     static let blockSpacing: CGFloat = 12
+    /// Between list items, and between the blocks inside one.
+    static let listItemSpacing: CGFloat = 6
+    /// Marker column plus gap: each level of list indents by 20pt.
+    static let listMarkerWidth: CGFloat = 14
+    static let listMarkerGap: CGFloat = 6
+    /// A digit of a 17pt list number, to size a column of numbers.
+    static let listDigitWidth: CGFloat = 10
+    static let bulletSize: CGFloat = 6
+    /// The bullet's centre above the baseline: half the 17pt x-height.
+    static let bulletRise: CGFloat = 4.5
+    static let quoteBarWidth: CGFloat = 3
+    static let quoteGap: CGFloat = 12
 }
 
 /// The popup's column layout (DESIGN.md › Components › TranslationColumns).

@@ -19,7 +19,8 @@ struct MarkdownDocument: Sendable {
             blocks = [MarkdownBlock(id: 0, kind: .paragraph(AttributedString(markdown)))]
             return
         }
-        blocks = Self.blocks(in: parsed)
+        var builder = Builder(parsed: parsed)
+        blocks = builder.blocks(of: parsed.runs.map { Piece(run: $0) }, depth: 0)
     }
 
     /// The words as the view shows them, one block per line.
@@ -27,40 +28,8 @@ struct MarkdownDocument: Sendable {
         blocks.map(\.visibleText).joined(separator: "\n")
     }
 
-    private static func blocks(in parsed: AttributedString) -> [MarkdownBlock] {
-        var groups: [(id: Int, outer: PresentationIntent.IntentType?, runs: [AttributedString.Runs.Run])] = []
-        var looseBlocks = 0
-        for run in parsed.runs {
-            // Components run from the innermost block out.
-            let outer = run.presentationIntent?.components.last
-            if let outer, let last = groups.last, last.id == outer.identity {
-                groups[groups.count - 1].runs.append(run)
-                continue
-            }
-            // HTML blocks carry no intent; negative ids keep them apart from the parser's.
-            let id: Int
-            if let outer {
-                id = outer.identity
-            } else {
-                looseBlocks += 1
-                id = -looseBlocks
-            }
-            groups.append((id, outer, [run]))
-        }
-        return groups.compactMap { group in
-            let text = Self.text(of: group.runs, in: parsed)
-            switch group.outer?.kind {
-            case .header(let level):
-                return MarkdownBlock(id: group.id, kind: .heading(level: level, text: text))
-            default:
-                guard !text.characters.isEmpty else { return nil }
-                return MarkdownBlock(id: group.id, kind: .paragraph(text))
-            }
-        }
-    }
-
     /// The runs' text as shown, one line per inner block for kinds not drawn yet.
-    private static func text(of runs: [AttributedString.Runs.Run], in parsed: AttributedString) -> AttributedString {
+    fileprivate static func text(of runs: [AttributedString.Runs.Run], in parsed: AttributedString) -> AttributedString {
         var result = AttributedString()
         var lastInner: Int?
         for run in runs {
@@ -111,6 +80,96 @@ struct MarkdownDocument: Sendable {
     }
 }
 
+/// One run of the parsed text with its blocks, outermost first.
+private struct Piece {
+    let run: AttributedString.Runs.Run
+    let path: [PresentationIntent.IntentType]
+
+    init(run: AttributedString.Runs.Run) {
+        self.run = run
+        // The parser lists a run's blocks from the innermost out.
+        path = (run.presentationIntent?.components ?? []).reversed()
+    }
+}
+
+/// Turns the parser's runs into nested blocks, one level of nesting at a time.
+private struct Builder {
+    let parsed: AttributedString
+    /// HTML blocks carry no intent; they get negative ids, apart from the parser's.
+    private var looseBlocks = 0
+
+    init(parsed: AttributedString) {
+        self.parsed = parsed
+    }
+
+    mutating func blocks(of pieces: [Piece], depth: Int) -> [MarkdownBlock] {
+        groups(of: pieces, depth: depth).compactMap { group in
+            switch group.intent?.kind {
+            case .header(let level):
+                return MarkdownBlock(id: group.id, kind: .heading(level: level, text: text(of: group.pieces)))
+            case .unorderedList, .orderedList:
+                let ordered = if case .orderedList = group.intent?.kind { true } else { false }
+                let items = groups(of: group.pieces, depth: depth + 1).map { item in
+                    var ordinal = 0
+                    if case .listItem(let number) = item.intent?.kind { ordinal = number }
+                    var blocks = blocks(of: item.pieces, depth: depth + 2)
+                    let checked = Self.takeTaskBox(from: &blocks)
+                    return MarkdownListItem(id: item.id, ordinal: ordinal, checked: checked, blocks: blocks)
+                }
+                return MarkdownBlock(id: group.id, kind: .list(ordered: ordered, items: items))
+            case .blockQuote:
+                return MarkdownBlock(id: group.id, kind: .quote(blocks(of: group.pieces, depth: depth + 1)))
+            default:
+                let text = text(of: group.pieces)
+                guard !text.characters.isEmpty else { return nil }
+                return MarkdownBlock(id: group.id, kind: .paragraph(text))
+            }
+        }
+    }
+
+    /// Runs side by side in the same block at this depth, in order.
+    private mutating func groups(of pieces: [Piece], depth: Int)
+        -> [(id: Int, intent: PresentationIntent.IntentType?, pieces: [Piece])] {
+        var groups: [(id: Int, intent: PresentationIntent.IntentType?, pieces: [Piece])] = []
+        for piece in pieces {
+            let intent = depth < piece.path.count ? piece.path[depth] : nil
+            if let intent, let last = groups.last, last.id == intent.identity {
+                groups[groups.count - 1].pieces.append(piece)
+                continue
+            }
+            let id: Int
+            if let intent {
+                id = intent.identity
+            } else {
+                looseBlocks += 1
+                id = -looseBlocks
+            }
+            groups.append((id, intent, [piece]))
+        }
+        return groups
+    }
+
+    private func text(of pieces: [Piece]) -> AttributedString {
+        MarkdownDocument.text(of: pieces.map(\.run), in: parsed)
+    }
+
+    /// GitHub's task item: `[ ]`, `[x]` or `[X]` and a space open the item's
+    /// first paragraph. The parser leaves them as text.
+    private static func takeTaskBox(from blocks: inout [MarkdownBlock]) -> Bool? {
+        guard let first = blocks.first, case .paragraph(var text) = first.kind else { return nil }
+        let start = String(text.characters.prefix(4))
+        let checked: Bool
+        switch start {
+        case "[ ] ", "[ ]\t": checked = false
+        case "[x] ", "[x]\t", "[X] ", "[X]\t": checked = true
+        default: return nil
+        }
+        text.removeSubrange(text.startIndex..<text.characters.index(text.startIndex, offsetBy: 4))
+        blocks[0] = MarkdownBlock(id: first.id, kind: .paragraph(text))
+        return checked
+    }
+}
+
 struct MarkdownBlock: Identifiable, Sendable, Equatable {
     /// The parser's identity for the block, which stays put while text is
     /// appended, so a streamed block is not rebuilt.
@@ -120,11 +179,24 @@ struct MarkdownBlock: Identifiable, Sendable, Equatable {
     indirect enum Kind: Sendable, Equatable {
         case heading(level: Int, text: AttributedString)
         case paragraph(AttributedString)
+        case list(ordered: Bool, items: [MarkdownListItem])
+        case quote([MarkdownBlock])
     }
 
     var visibleText: String {
         switch kind {
         case .heading(_, let text), .paragraph(let text): String(text.characters)
+        case .list(_, let items): items.flatMap(\.blocks).map(\.visibleText).joined(separator: "\n")
+        case .quote(let blocks): blocks.map(\.visibleText).joined(separator: "\n")
         }
     }
+}
+
+struct MarkdownListItem: Identifiable, Sendable, Equatable {
+    let id: Int
+    /// The item's number in an ordered list; the parser counts from the list's first number.
+    let ordinal: Int
+    /// A task item's box: `- [ ]` is false, `- [x]` true; nil for any other item.
+    let checked: Bool?
+    let blocks: [MarkdownBlock]
 }
