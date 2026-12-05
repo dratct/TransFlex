@@ -122,6 +122,19 @@ final class MarkdownDocumentTests: XCTestCase {
                 return [text(words)]
             case .quote(let inner):
                 return outline(inner).map { "> " + $0 }
+            case .code(let language, let code):
+                return ["```" + (language ?? "")] + code.components(separatedBy: "\n") + ["```"]
+            case .table(let alignments, let header, let rows):
+                let marks = alignments.map { alignment -> String in
+                    switch alignment {
+                    case .leading: ":--"
+                    case .center: ":-:"
+                    case .trailing: "--:"
+                    }
+                }
+                return ([header.map(text), marks] + rows.map { $0.map(text) }).map { "|" + $0.joined(separator: "|") + "|" }
+            case .rule:
+                return ["---"]
             case .list(let ordered, let items):
                 return items.flatMap { item -> [String] in
                     let box = item.checked.map { $0 ? "☑ " : "☐ " } ?? ""
@@ -168,7 +181,7 @@ final class MarkdownDocumentTests: XCTestCase {
         - next
         """)
 
-        XCTAssertEqual(outline(document.blocks), ["- first", "  second", "  code", "- next"])
+        XCTAssertEqual(outline(document.blocks), ["- first", "  second", "  ```", "  code", "  ```", "- next"])
     }
 
     func testTaskItemsBecomeBoxes() {
@@ -195,5 +208,105 @@ final class MarkdownDocumentTests: XCTestCase {
         let document = MarkdownDocument("> intro\n>\n> - li\n> - lj")
 
         XCTAssertEqual(outline(document.blocks), ["> intro", "> - li", "> - lj"])
+    }
+
+    func testCodeBlockKeepsItsTextExactly() {
+        let document = MarkdownDocument("```swift\nlet a = 1\n\n    indented()  \n```\n\n    plain")
+
+        XCTAssertEqual(document.blocks.map(\.kind), [
+            .code(language: "swift", text: "let a = 1\n\n    indented()  "),
+            .code(language: nil, text: "plain"),
+        ])
+    }
+
+    func testCodeBlockIgnoresMarkdownInside() {
+        let document = MarkdownDocument("```\n**not bold** [x](https://example.org) <b>&amp;</b> <!-- c -->\n```")
+
+        XCTAssertEqual(document.blocks.map(\.kind), [
+            .code(language: nil, text: "**not bold** [x](https://example.org) <b>&amp;</b> <!-- c -->"),
+        ])
+    }
+
+    func testTableKeepsHeaderRowsCellsAndAlignment() {
+        let document = MarkdownDocument("""
+        | Key | Does | Cost |
+        |:----|:----:|-----:|
+        | ⌘P | Pin | $0 |
+        | ⌘M | Markdown | $1 |
+        """)
+
+        XCTAssertEqual(outline(document.blocks), [
+            "|Key|Does|Cost|", "|:--|:-:|--:|", "|⌘P|Pin|$0|", "|⌘M|Markdown|$1|",
+        ])
+    }
+
+    func testTableCellKeepsInlineStyles() throws {
+        let document = MarkdownDocument("| a |\n|---|\n| **b** `c` [d](https://example.org) [e](file:///etc) |")
+        guard case .table(_, _, let rows)? = document.blocks.first?.kind else { return XCTFail("no table") }
+        let cell = try XCTUnwrap(rows.first?.first)
+
+        func run(_ word: String) -> AttributedString.Runs.Run? {
+            cell.runs.first { text(AttributedString(cell[$0.range])) == word }
+        }
+        XCTAssertEqual(run("b")?.inlinePresentationIntent, .stronglyEmphasized)
+        XCTAssertEqual(run("c")?.inlinePresentationIntent, .code)
+        XCTAssertEqual(run("d")?.link, URL(string: "https://example.org"))
+        XCTAssertNil(run("e")?.link, "only web links open, in a table too")
+    }
+
+    func testEmptyCellKeepsItsColumn() {
+        let document = MarkdownDocument("""
+        | A | B | C |
+        |---|---|---|
+        | x | | z |
+        | 1 | 2 |
+        | | | |
+        | end | | |
+        """)
+
+        XCTAssertEqual(outline(document.blocks), [
+            "|A|B|C|", "|:--|:--|:--|", "|x||z|", "|1|2||", "||||", "|end|||",
+        ])
+    }
+
+    func testThematicBreak() {
+        let document = MarkdownDocument("above\n\n---\n\nbelow")
+
+        XCTAssertEqual(outline(document.blocks), ["above", "---", "below"])
+    }
+
+    func testEveryKindOfBlockReadsInOrder() {
+        let sample = """
+        # Notes
+        - one
+          > quoted
+        1. two
+
+        | K | V |
+        |---|---|
+        | a | b |
+
+        ```
+        x = 1
+        ```
+
+        ***
+
+        <p>raw</p>
+
+        end
+        """
+
+        XCTAssertEqual(MarkdownDocument(sample).visibleText, """
+        Notes
+        one
+        quoted
+        two
+        K | V
+        a | b
+        x = 1
+        <p>raw</p>
+        end
+        """)
     }
 }

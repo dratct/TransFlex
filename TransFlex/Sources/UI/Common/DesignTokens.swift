@@ -59,6 +59,16 @@ enum MarkdownType {
     static let bulletRise: CGFloat = 4.5
     static let quoteBarWidth: CGFloat = 3
     static let quoteGap: CGFloat = 12
+    static let code = Font.system(size: 15, design: .monospaced)
+    static let codeLineSpacing: CGFloat = 4
+    static let codeLabel = Font.system(size: 11)
+    static let codeLabelGap: CGFloat = 6
+    static let codeRadius: CGFloat = 6
+    /// Horizontal × vertical.
+    static let codePadding = CGSize(width: 12, height: 10)
+    static let tableCellPadding = CGSize(width: 10, height: 6)
+    /// A longer cell wraps instead of widening its column further.
+    static let tableCellMaxWidth: CGFloat = 320
 }
 
 /// The popup's column layout (DESIGN.md › Components › TranslationColumns).

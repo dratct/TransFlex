@@ -25,10 +25,10 @@ struct MarkdownDocument: Sendable {
 
     /// The words as the view shows them, one block per line.
     var visibleText: String {
-        blocks.map(\.visibleText).joined(separator: "\n")
+        MarkdownBlock.visibleText(of: blocks)
     }
 
-    /// The runs' text as shown, one line per inner block for kinds not drawn yet.
+    /// The runs' text as shown, one line per inner block, for a kind of block this app does not know.
     fileprivate static func text(of runs: [AttributedString.Runs.Run], in parsed: AttributedString) -> AttributedString {
         var result = AttributedString()
         var lastInner: Int?
@@ -119,12 +119,50 @@ private struct Builder {
                 return MarkdownBlock(id: group.id, kind: .list(ordered: ordered, items: items))
             case .blockQuote:
                 return MarkdownBlock(id: group.id, kind: .quote(blocks(of: group.pieces, depth: depth + 1)))
+            case .codeBlock(let language):
+                // Code is shown as typed: no Markdown, no HTML, no links inside.
+                var code = group.pieces.map { String(parsed[$0.run.range].characters) }.joined()
+                if code.hasSuffix("\n") { code.removeLast() }
+                return MarkdownBlock(id: group.id, kind: .code(language: language, text: code))
+            case .table(let columns):
+                return MarkdownBlock(id: group.id, kind: table(columns: columns, pieces: group.pieces, depth: depth))
+            case .thematicBreak:
+                return MarkdownBlock(id: group.id, kind: .rule)
             default:
                 let text = text(of: group.pieces)
                 guard !text.characters.isEmpty else { return nil }
                 return MarkdownBlock(id: group.id, kind: .paragraph(text))
             }
         }
+    }
+
+    /// The parser leaves out an empty cell, and a row with only empty cells;
+    /// each comes back here as an empty cell, so every cell keeps its column.
+    private mutating func table(columns: [PresentationIntent.TableColumn], pieces: [Piece], depth: Int) -> MarkdownBlock.Kind {
+        let alignments = columns.map { column -> MarkdownColumnAlignment in
+            switch column.alignment {
+            case .center: .center
+            case .right: .trailing
+            default: .leading
+            }
+        }
+        let emptyRow = Array(repeating: AttributedString(), count: columns.count)
+        var header = emptyRow
+        var rows: [Int: [AttributedString]] = [:]
+        for row in groups(of: pieces, depth: depth + 1) {
+            var cells = emptyRow
+            for cell in groups(of: row.pieces, depth: depth + 2) {
+                if case .tableCell(let column) = cell.intent?.kind, cells.indices.contains(column) {
+                    cells[column] = text(of: cell.pieces)
+                }
+            }
+            switch row.intent?.kind {
+            case .tableRow(let index): rows[index] = cells
+            default: header = cells
+            }
+        }
+        let count = rows.keys.max() ?? 0
+        return .table(alignments: alignments, header: header, rows: (0..<count).map { rows[$0 + 1] ?? emptyRow })
     }
 
     /// Runs side by side in the same block at this depth, in order.
@@ -181,15 +219,32 @@ struct MarkdownBlock: Identifiable, Sendable, Equatable {
         case paragraph(AttributedString)
         case list(ordered: Bool, items: [MarkdownListItem])
         case quote([MarkdownBlock])
+        case code(language: String?, text: String)
+        /// Every row has one cell per column; a cell the text left out is empty.
+        case table(alignments: [MarkdownColumnAlignment], header: [AttributedString], rows: [[AttributedString]])
+        case rule
     }
 
     var visibleText: String {
         switch kind {
         case .heading(_, let text), .paragraph(let text): String(text.characters)
-        case .list(_, let items): items.flatMap(\.blocks).map(\.visibleText).joined(separator: "\n")
-        case .quote(let blocks): blocks.map(\.visibleText).joined(separator: "\n")
+        case .list(_, let items): Self.visibleText(of: items.flatMap(\.blocks))
+        case .quote(let blocks): Self.visibleText(of: blocks)
+        case .code(_, let text): text
+        case .table(_, let header, let rows):
+            ([header] + rows).map { $0.map { String($0.characters) }.joined(separator: " | ") }.joined(separator: "\n")
+        case .rule: ""
         }
     }
+
+    /// One block per line; a block with no words, like a rule, takes no line.
+    static func visibleText(of blocks: [MarkdownBlock]) -> String {
+        blocks.map(\.visibleText).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+}
+
+enum MarkdownColumnAlignment: Sendable, Equatable {
+    case leading, center, trailing
 }
 
 struct MarkdownListItem: Identifiable, Sendable, Equatable {

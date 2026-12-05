@@ -47,6 +47,12 @@ private struct MarkdownBlockView: View {
                 .lineSpacing(ReadingType.translationLineSpacing)
         case .list(let ordered, let items):
             MarkdownListView(ordered: ordered, items: items, depth: listDepth)
+        case .code(let language, let text):
+            MarkdownCodeView(language: language, text: text)
+        case .table(let alignments, let header, let rows):
+            MarkdownTableView(alignments: alignments, header: header, rows: rows)
+        case .rule:
+            Divider()
         case .quote(let blocks):
             MarkdownBlocksView(blocks: blocks, spacing: MarkdownType.blockSpacing, listDepth: listDepth)
                 .foregroundStyle(.secondary)
@@ -94,6 +100,97 @@ private struct MarkdownListView: View {
             Text("\(item.ordinal).").monospacedDigit()
         } else {
             Bullet(depth: depth)
+        }
+    }
+}
+
+/// Code as typed, in a box; a long line scrolls sideways instead of wrapping.
+private struct MarkdownCodeView: View {
+    let language: String?
+    let text: String
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MarkdownType.codeRadius)
+        VStack(alignment: .leading, spacing: MarkdownType.codeLabelGap) {
+            if let language, !language.isEmpty {
+                Text(language)
+                    .font(MarkdownType.codeLabel)
+                    .foregroundStyle(.tertiary)
+            }
+            ScrollView(.horizontal) {
+                Text(text)
+                    .font(MarkdownType.code)
+                    .lineSpacing(MarkdownType.codeLineSpacing)
+            }
+        }
+        .padding(.vertical, MarkdownType.codePadding.height)
+        .padding(.horizontal, MarkdownType.codePadding.width)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(shape.fill(Color(nsColor: .textBackgroundColor)))
+        .overlay(shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
+    }
+}
+
+/// Columns as wide as their widest cell, up to a reading width; a table wider
+/// than the Translation scrolls sideways.
+private struct MarkdownTableView: View {
+    let alignments: [MarkdownColumnAlignment]
+    let header: [AttributedString]
+    let rows: [[AttributedString]]
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow {
+                    ForEach(header.indices, id: \.self) { column in
+                        cell(header[column], column: column)
+                            .fontWeight(.semibold)
+                            .gridColumnAlignment(horizontal(alignments[column]))
+                    }
+                }
+                ForEach(rows.indices, id: \.self) { row in
+                    rule
+                    GridRow {
+                        ForEach(rows[row].indices, id: \.self) { column in
+                            cell(rows[row][column], column: column)
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var rule: some View {
+        Rectangle()
+            .fill(Color(nsColor: .separatorColor))
+            .frame(height: 1)
+            .gridCellUnsizedAxes(.horizontal)
+    }
+
+    private func cell(_ text: AttributedString, column: Int) -> some View {
+        Text(text)
+            .font(ReadingType.translation)
+            .multilineTextAlignment(textAlignment(alignments[column]))
+            .frame(maxWidth: MarkdownType.tableCellMaxWidth, alignment: Alignment(horizontal: horizontal(alignments[column]), vertical: .top))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, MarkdownType.tableCellPadding.height)
+            .padding(.horizontal, MarkdownType.tableCellPadding.width)
+    }
+
+    private func horizontal(_ alignment: MarkdownColumnAlignment) -> HorizontalAlignment {
+        switch alignment {
+        case .leading: .leading
+        case .center: .center
+        case .trailing: .trailing
+        }
+    }
+
+    private func textAlignment(_ alignment: MarkdownColumnAlignment) -> TextAlignment {
+        switch alignment {
+        case .leading: .leading
+        case .center: .center
+        case .trailing: .trailing
         }
     }
 }
