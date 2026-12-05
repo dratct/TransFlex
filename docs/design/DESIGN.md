@@ -108,9 +108,11 @@ Terms (Popup, Output-only popup, Draft…) are defined in [`CONTEXT.md`](../../C
     keeps the other mode's layout. In the Popup, ⌘I hides and shows the
     Original and never changes the frame. A pinned popup keeps its top-left
     corner through ⌘I and is moved only as far as it takes to fit the screen.
-- The header (preset picker, History, Settings, Pin — no attach button) and the footer (cost, actions)
+- The header (preset picker, History, Settings, Markdown, Pin — no attach button) and the footer (cost, actions)
   are identical in both modes. While pinned, the Pin button is filled in
-  `accent-text` and a Close button (✕) follows it.
+  `accent-text` and a Close button (✕) follows it. While the Markdown view
+  is on, the Markdown button is filled in `accent-text`; with no translation
+  on screen it is dimmed and looks off.
 
 ## Elevation & Depth
 
@@ -136,6 +138,7 @@ Terms (Popup, Output-only popup, Draft…) are defined in [`CONTEXT.md`](../../C
 | `KeyHint` | 10.5pt keycaps in capsules on a faint fill (white at 22% inside the primary button). One keycap per key (`⌘`, `⇧`, `V`), so VoiceOver reads it as part of the button label ("Command Shift V"). |
 | `Notice` | Errors and requests never render inside the `TranslationColumns`. Three forms: **card** — replaces the sheet when there is nothing to show (missing key, permission): 52pt tinted symbol tile, 15pt title, one line of body, actions; **strip** — docked between the sheet and the footer when a partial result exists: symbol, title, the provider's reason, Retry; **banner window** — a standalone panel (440pt for Translate Selection, 360pt for Replace) for failures that happen while the user is in another app (see Translate Selection and `ReplaceCapsule`), with a ✕ to close. The Secret check uses the card in the popup and, for Replace Selection, a 360pt banner window with one action (see `ReplaceCapsule`); neither ever shows the whole value. |
 | `HistoryEntry` | Sidebar row: the text, then "preset · time · cost" in `.secondary` (the model when the preset was deleted). Detail: "Today at 4:29 PM" with Delete… and Translate again on the same row, then "model · duration · tokens · cost" at full width so the cost is never truncated; below, the entry as `TranslationColumns` with 24pt side margins to line up with the header (stacked under 720pt; Translation alone when there is no original text, an image without a caption), each column with a copy icon beside its label that shows a checkmark for 1.5 s. The window opens at 1000×560 so the columns start side by side; a sidebar dragged past 280pt stacks them. Delete… asks first; Translate again opens the full popup with the entry's text and preset; it is disabled with the reason as its tooltip when the preset was deleted or now uses another model ("This preset now uses gpt-5.2, not gpt-4o."), and hidden for any translation that had an image, caption or not. The window subtitle holds "Today: $X · N unpriced", hidden when nothing today has a price. |
+| `MarkdownView` | The Translation drawn as Markdown (see Popup states › Markdown view). Headings semibold at 28 · 24 · 21 · 19 · 17 · 15pt for `#` to `######`; other text 17pt as in `TranslationColumns`; 12pt between blocks. Lists indent 20pt a level, 6pt between items: a 6pt bullet by level (disc, ring, square, then again), numbers right-aligned in their column, a task item's box `square` / `checkmark.square` in `on-surface-variant`. Quotes: a 3pt `outline` bar, 12pt gap, text in `on-surface-variant`. Code: 15pt monospaced in a `content` box with a 1pt `outline` border, 6pt corners and 10 × 12pt padding, its language in 11pt `faint` above the code when given; a long line scrolls sideways. Tables: a semibold header row, cells padded 6 × 10pt and wrapping past 320pt, 1pt `outline` rules under the header and between rows, each column aligned as written; a table wider than the column scrolls sideways. `---` is a `Divider`. Links in `accent-text`, and only http and https open. An image shows its description in italics ("Image" when it has none) and is never loaded; HTML shows as text, its comments hidden. No caret while streaming: the `ColumnSeam` shows it. |
 | `EmptyState` | Tinted symbol tile, 15pt title, one line that says how to fill it. History empty / no results, model picker no match. |
 | `ModelPicker` | Popover: search field first (focused), text models only, grouped by family, newest first, and a "Use '<typed>' as a custom model ID" row. |
 | `ReadsImages` | A per-preset switch the user sets. The app does not detect image support: OpenAI and Gemini model lists do not report it (checked 2026-11-01). |
@@ -158,6 +161,7 @@ Popup states (footer primary in **bold**):
 | stopped | the text that arrived before Stop, Translation labelled "stopped"; not saved to History | as done |
 | error, partial received | partial text marked "incomplete" + `Notice` strip | Hide text ⌘I · New ⌘N · strip: **Retry ⌘↩** |
 | Original hidden (streaming, done, or error with a partial) | the Translation alone, centred, at most 660pt wide, with no `ColumnSeam`; the popup keeps its frame and the Translation its scroll position. Ends when the result leaves the screen, on New, when the popup hides or is opened afresh, on ⌘⇧V or ⌘⇧O (the image or its message shows in the Original) and on a preset's Open shortcut | as the state, with Show text ⌘I in place of Hide text; Show text puts the keyboard back in the editor |
+| Markdown view (streaming, done, stopped, or error with a partial) | the Translation drawn by `MarkdownView` instead of plain text; while it streams it is read again at most every 0.1 s, the newest line kept in view. ⌘M or the Markdown button turns it on and off. Every open starts with plain text; within one open it lasts through Translate again, New, a preset switch and ⌘I, and waits, the button dimmed, while no translation is on screen. Copy, History and Replace Selection keep the plain text. A taller Output-only popup grows downward and does not shrink when it is turned off | unchanged; header: Markdown filled |
 | pinned (any state above) | unchanged; header: Pin filled, Close ✕ added | unchanged |
 | reading text (Translate Area, Output-only popup) | the Translation column: the typing dots and "Reading text…" in `.secondary`; nothing has been sent | Stop esc (not prominent), which closes the popup |
 | Screen Recording needed (Translate Area, Output-only popup) | replaced by the permission card: "One permission needed", "<App> needs <pane> to see the area you select.", then four steps: the third "Choose **Quit & Reopen** when macOS asks, then press the shortcut again.", the fourth "If macOS then asks to let <App> bypass the system private window picker, choose **Allow** and press the shortcut again." (macOS 15 and later may ask this at the first capture after the grant; the alert ends the selection). The pane is "Screen & System Audio Recording" on macOS 15 and later, "Screen Recording" on macOS 14. No confirmed state: macOS applies the grant only after Quit & Reopen | **Open System Settings ⌘↩** |
@@ -221,7 +225,9 @@ VoiceOver hears what only changes on screen, once per outcome: "Translation
 ready", "Couldn’t translate. <reason>", "Copied", and for Replace "Replaced
 with the translation" or "Couldn’t replace the selection". Stop, Esc and
 reopening the popup say nothing. The typing dots read as "Translating". The
-header buttons read "History", "Settings", "Pin" or "Unpin", and "Close".
+header buttons read "History", "Settings", "Show Markdown" or "Show plain
+text", "Pin" or "Unpin", and "Close". Headings in the Markdown view are read
+as headings.
 
 ## Translate Selection
 

@@ -41,6 +41,8 @@ final class PopupViewModel: ObservableObject {
     @Published private(set) var isPinned: Bool = false
     /// Hide text was chosen for the result now on screen.
     @Published private(set) var wantsOriginalHidden = false
+    /// Markdown view was chosen during this open (CONTEXT.md › Markdown view).
+    @Published private(set) var wantsMarkdownView = false
     /// Natural height of the output content and the height it is given,
     /// reported by the view so the controller can grow the panel to fit.
     @Published private(set) var outputContentHeight: CGFloat = 0
@@ -274,6 +276,7 @@ final class PopupViewModel: ObservableObject {
         if state == .readingText { state = .idle }
         approvedSecretText = nil
         wantsOriginalHidden = false
+        wantsMarkdownView = false
         if isStopped(textBeforeImage, presetID: selectedPresetID, sentAnyway: sentAnywayDraft) {
             textBeforeImage = nil
         }
@@ -516,6 +519,8 @@ final class PopupViewModel: ObservableObject {
         }
         reset()
         popupSession = session
+        // Each open starts with plain text; `reset()` alone keeps the choice, for New.
+        wantsMarkdownView = false
     }
 
     /// Translates text captured from another app and shows only the result.
@@ -653,6 +658,22 @@ final class PopupViewModel: ObservableObject {
     /// Popup: the Draft, History and Copy are what they would be otherwise.
     var isOriginalHidden: Bool { wantsOriginalHidden && !isOutputOnly && hasResultOnScreen }
 
+    /// The Translation shows as Markdown. Off while no words of a result
+    /// are on screen; the choice waits there for the next result in this open.
+    var isMarkdownViewOn: Bool { wantsMarkdownView && canToggleMarkdownView }
+
+    /// Words of a result are on screen, not only the typing indicator.
+    var canToggleMarkdownView: Bool {
+        if case .streaming(let accumulated) = state { return !accumulated.isEmpty }
+        return hasResultOnScreen
+    }
+
+    /// ⌘M and the header's Markdown button.
+    func toggleMarkdownView() {
+        guard canToggleMarkdownView else { return }
+        wantsMarkdownView.toggle()
+    }
+
     var canHideOriginal: Bool { !isOutputOnly && hasResultOnScreen && !wantsOriginalHidden }
 
     /// ⌘⇧V and ⌘⇧O: the image, and a message when there is none, show in
@@ -689,6 +710,7 @@ final class PopupViewModel: ObservableObject {
     func openPopup(keepingDraft: Bool) {
         // The popup may still be on screen: Welcome's last button, Translate again in History.
         wantsOriginalHidden = false
+        wantsMarkdownView = false
         if isOutputOnly {
             let session = popupSession
             reset()

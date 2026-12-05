@@ -18,6 +18,13 @@ final class MockLLMProvider: LLMProvider, @unchecked Sendable {
     /// A pause before each scripted event, so the text arrives piece by piece
     /// as a real provider streams it.
     var eventDelay: UInt64 = 0
+    /// The stream a test keeps open with `holdsOpen`, to send it more later.
+    private var openStream: AsyncThrowingStream<LLMEvent, Error>.Continuation?
+
+    /// More text into the open stream, at the moment the test chooses.
+    func send(_ event: LLMEvent) { openStream?.yield(event) }
+
+    func finish() { openStream?.finish() }
 
     var localModels: [Model]? { scriptedModels }
     func availableModels(apiKey: String) async throws -> [Model] { scriptedModels }
@@ -48,7 +55,10 @@ final class MockLLMProvider: LLMProvider, @unchecked Sendable {
         }
         return AsyncThrowingStream { continuation in
             for event in events { continuation.yield(event) }
-            if holdsOpen { return }
+            if holdsOpen {
+                self.openStream = continuation
+                return
+            }
             if let error { continuation.finish(throwing: error) } else { continuation.finish() }
         }
     }

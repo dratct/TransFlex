@@ -8,6 +8,9 @@ struct PopupOutputSection: View {
     // Updating the streamed text scrolls to this anchor so the newest tokens
     // stay visible while the model streams.
     private let bottomAnchor = "popup-output-bottom"
+    /// The Markdown view reads the streamed text up to 100 ms after it
+    /// arrives, so its growth follows the readings, not the text's length.
+    @State private var markdownReads = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -30,6 +33,9 @@ struct PopupOutputSection: View {
                     // of text that now fits, and stays there.
                     proxy.scrollTo(bottomAnchor, anchor: .bottom)
                 }
+                .onChange(of: markdownReads) {
+                    proxy.scrollTo(bottomAnchor, anchor: .bottom)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -49,14 +55,23 @@ struct PopupOutputSection: View {
             if accumulated.isEmpty {
                 TypingIndicator().padding(.top, Spacing.s)
             } else {
-                StreamingTextView(text: accumulated, isStreaming: true)
+                result(accumulated, isStreaming: true)
             }
-        case .done(let result, _):
-            StreamingTextView(text: result, isStreaming: false)
+        case .done(let text, _):
+            result(text, isStreaming: false)
         case .error(_, let partial?):
-            StreamingTextView(text: partial, isStreaming: false)
+            result(partial, isStreaming: false)
         case .idle, .error, .missingKey, .keyRejected, .secretFound, .accessibilityRequired, .screenRecordingRequired:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func result(_ text: String, isStreaming: Bool) -> some View {
+        if viewModel.isMarkdownViewOn {
+            MarkdownView(text: text, isStreaming: isStreaming) { markdownReads += 1 }
+        } else {
+            StreamingTextView(text: text, isStreaming: isStreaming)
         }
     }
 
