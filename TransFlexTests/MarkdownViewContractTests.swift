@@ -813,6 +813,21 @@ final class MarkdownViewLayoutContractTests: XCTestCase {
         XCTAssertGreaterThan(scrolling.first?.documentView?.frame.width ?? 0, 1000, "the line stays on one line")
     }
 
+    /// The Markdown view's height when laid out `width` points wide.
+    private func height(_ markdown: String, width: CGFloat) -> CGFloat {
+        NSHostingView(rootView: MarkdownView(text: markdown, isStreaming: false).frame(width: width)).fittingSize.height
+    }
+
+    func testATableCellThatWrapsMakesItsRowTaller() {
+        func table(_ cell: String) -> String {
+            "| Option | Meaning |\n|---|---|\n| port | \(cell) |\n| debug | Extra logging |"
+        }
+        let oneLine = height(table("Where it listens"), width: 660)
+        let wrapped = height(table("Where the server listens for requests that come from the browser window on this Mac"), width: 660)
+
+        XCTAssertGreaterThan(wrapped - oneLine, 10, "the cell's second line gets room in its own row, not over the next one")
+    }
+
     func testANarrowTableAndShortCodeDoNotScroll() {
         let scrolling = sidewaysScrollViews("| a | b |\n|---|---|\n| 1 | 2 |\n\n```\nx = 1\n```", width: 300)
 
