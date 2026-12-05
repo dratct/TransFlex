@@ -183,13 +183,15 @@ private struct MarkdownTableView: View {
     }
 
     private func cell(_ text: AttributedString, column: Int) -> some View {
-        Text(text)
-            .font(ReadingType.translation)
-            .multilineTextAlignment(textAlignment(alignments[column]))
-            .frame(maxWidth: MarkdownType.tableCellMaxWidth, alignment: Alignment(horizontal: horizontal(alignments[column]), vertical: .top))
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, MarkdownType.tableCellPadding.height)
-            .padding(.horizontal, MarkdownType.tableCellPadding.width)
+        WrapWidth(maxWidth: MarkdownType.tableCellMaxWidth) {
+            Text(text)
+                .font(ReadingType.translation)
+                .multilineTextAlignment(textAlignment(alignments[column]))
+        }
+        .frame(maxWidth: MarkdownType.tableCellMaxWidth, alignment: Alignment(horizontal: horizontal(alignments[column]), vertical: .top))
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, MarkdownType.tableCellPadding.height)
+        .padding(.horizontal, MarkdownType.tableCellPadding.width)
     }
 
     private func horizontal(_ alignment: MarkdownColumnAlignment) -> HorizontalAlignment {
@@ -206,6 +208,22 @@ private struct MarkdownTableView: View {
         case .center: .center
         case .trailing: .trailing
         }
+    }
+}
+
+/// Measures its content at most `maxWidth` wide, wrapped there, even when the
+/// parent proposes no width: a sideways scroll view proposes none, and text
+/// measured without one counts as a single line, so its row would be too short.
+private struct WrapWidth: Layout {
+    let maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = min(proposal.width ?? maxWidth, maxWidth)
+        return subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
