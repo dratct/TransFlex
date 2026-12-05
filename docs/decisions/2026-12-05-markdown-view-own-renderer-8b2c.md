@@ -42,8 +42,10 @@ table alignment, and reads 2,861 characters in 3.6 ms.
   copies the whole plain translation.
 - A line that Markdown reads as a link definition (`[x]: url`) is not
   shown in the Markdown view; the plain text still has it. Footnotes are not
-  drawn: `[^1]: note` shows as text, unless its body reads as a link
-  definition, and then it is hidden and the reference shows as `^1`.
+  drawn: `[^1]: a note` shows as text, but a one-word body (`[^1]: note`)
+  reads as a link definition, so it is hidden and the reference shows as `^1`.
+- An empty list item (`1.` with nothing after it) is not shown, and neither
+  is its number: the parser gives it no text.
 - Two HTML blocks in a row show as one block, each line kept but not the
   blank line between them: the parser hands them back as one run.
 - The parser's output on macOS 14 has not been checked on that system.

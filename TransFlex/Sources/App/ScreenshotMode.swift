@@ -49,7 +49,8 @@ enum ScreenshotMode {
 
     // MARK: - Screens
 
-    /// Sample data: one of each Markdown block, for the Markdown view.
+    /// Sample data for the Markdown view: this source in the Original; the
+    /// translation, `markdownTranslation` in SampleText.json, has one of each block.
     private static let markdownSource = """
     # Release notes
     **Pin** keeps the popup open while you work in another app.
