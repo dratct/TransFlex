@@ -792,6 +792,85 @@ final class PopupWindowControllerTests: XCTestCase {
         }, "the popup stops growing at its largest size and shows the newest line")
     }
 
+    func testAMarkdownViewKeepsTheNewestLineInViewWhileItStreams() async throws {
+        let lines = (1...60).map { "- Item \($0) of a long reply that streams in." }
+        let translation = lines.joined(separator: "\n")
+        provider.scriptedEvents = [.textDelta(lines[0] + "\n")]
+        provider.holdsOpen = true
+        controller.quickTranslate(presetID: preset.id)
+        try await waitUntil({
+            if case .streaming(let text) = self.controller.viewModelForTesting?.state { return !text.isEmpty }
+            return false
+        }, "the first line")
+        controller.viewModelForTesting?.toggleMarkdownView()
+        XCTAssertEqual(controller.viewModelForTesting?.isMarkdownViewOn, true)
+
+        // Right after the first reading: the text is read again only up to
+        // 100 ms after it arrived, once nothing else scrolls the column.
+        provider.send(.textDelta(lines.dropFirst().joined(separator: "\n")))
+        try await waitUntil({
+            if case .streaming(let text) = self.controller.viewModelForTesting?.state { return text == translation }
+            return false
+        }, "the whole text arrived and the stream is still open")
+
+        try await waitUntil({
+            guard let scrollView = self.translationScrollView(), let document = scrollView.documentView else { return false }
+            let overflow = document.frame.height - scrollView.contentView.bounds.height
+            return overflow > 100 && abs(self.hiddenAboveTop(scrollView) - overflow) < 2
+        }, "the formatted text shows its newest line, read after the last words came")
+    }
+
+    func testAnOutputOnlyMarkdownViewGrowsDownwardWhileItStreams() async throws {
+        let headings = (1...6).map { "# Heading \($0)" }
+        provider.scriptedEvents = [.textDelta(headings[0])]
+        provider.holdsOpen = true
+        controller.quickTranslate(presetID: preset.id)
+        try await waitUntil({
+            if case .streaming(let text) = self.controller.viewModelForTesting?.state { return !text.isEmpty }
+            return false
+        }, "the first heading")
+        controller.viewModelForTesting?.toggleMarkdownView()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let first = controller.panelFrame
+
+        provider.send(.textDelta("\n" + headings.dropFirst().joined(separator: "\n")))
+        try await waitUntil({ self.controller.panelFrame.height > first.height + 100 }, "the popup grows with the formatted headings")
+        XCTAssertEqual(controller.panelFrame.maxY, first.maxY, accuracy: 1, "it grows downward: the top stays")
+
+        provider.finish()
+        try await waitUntil({
+            if case .done = self.controller.viewModelForTesting?.state { return true }
+            return false
+        }, "the translation finished")
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let finished = controller.panelFrame
+        controller.viewModelForTesting?.toggleMarkdownView()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(controller.panelFrame, finished, "plain text again does not shrink it")
+    }
+
+    func testAnOutputOnlyMarkdownViewGrowsAndNeverShrinks() async throws {
+        let translation = (1...6).map { "# Heading \($0)" }.joined(separator: "\n")
+        provider.scriptedEvents = [.textDelta(translation), .stop(reason: .complete)]
+        controller.quickTranslate(presetID: preset.id)
+        try await waitUntil({
+            if case .done(let result, _) = self.controller.viewModelForTesting?.state { return result == translation }
+            return false
+        }, "the translation finished")
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let plain = controller.panelFrame
+
+        controller.viewModelForTesting?.toggleMarkdownView()
+        try await waitUntil({ self.controller.panelFrame.height > plain.height + 50 }, "the popup grows to show the larger headings")
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let formatted = controller.panelFrame
+        XCTAssertEqual(formatted.maxY, plain.maxY, accuracy: 1, "it grows downward: the top stays")
+
+        controller.viewModelForTesting?.toggleMarkdownView()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(controller.panelFrame, formatted, "plain text again does not shrink it")
+    }
+
     /// The scroll view that holds the Translation column in the popup on screen.
     private func translationScrollView() -> NSScrollView? {
         guard let content = NSApp.windows.first(where: { $0.isVisible && $0.frame == controller.panelFrame })?.contentView

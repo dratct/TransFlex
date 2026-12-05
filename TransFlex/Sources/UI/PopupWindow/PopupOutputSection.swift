@@ -8,6 +8,9 @@ struct PopupOutputSection: View {
     // Updating the streamed text scrolls to this anchor so the newest tokens
     // stay visible while the model streams.
     private let bottomAnchor = "popup-output-bottom"
+    /// The Markdown view reads the streamed text up to 100 ms after it
+    /// arrives, so its growth follows the readings, not the text's length.
+    @State private var markdownReads = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -28,6 +31,9 @@ struct PopupOutputSection: View {
                     // Not animated: the Output-only popup grows while the text streams,
                     // and a scroll still animating when it grows lands past the top
                     // of text that now fits, and stays there.
+                    proxy.scrollTo(bottomAnchor, anchor: .bottom)
+                }
+                .onChange(of: markdownReads) {
                     proxy.scrollTo(bottomAnchor, anchor: .bottom)
                 }
             }
@@ -63,7 +69,7 @@ struct PopupOutputSection: View {
     @ViewBuilder
     private func result(_ text: String, isStreaming: Bool) -> some View {
         if viewModel.isMarkdownViewOn {
-            MarkdownView(text: text)
+            MarkdownView(text: text, isStreaming: isStreaming) { markdownReads += 1 }
         } else {
             StreamingTextView(text: text, isStreaming: isStreaming)
         }

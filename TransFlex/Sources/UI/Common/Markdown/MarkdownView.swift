@@ -3,9 +3,20 @@ import SwiftUI
 /// A translation drawn as Markdown (DESIGN.md › Components › MarkdownView).
 struct MarkdownView: View {
     let text: String
+    let isStreaming: Bool
+    /// After each reading of a changed text, once it is drawn.
+    let onRead: () -> Void
+    @StateObject private var throttle: MarkdownThrottle
+
+    init(text: String, isStreaming: Bool, onRead: @escaping () -> Void = {}) {
+        self.text = text
+        self.isStreaming = isStreaming
+        self.onRead = onRead
+        _throttle = StateObject(wrappedValue: MarkdownThrottle(text: text))
+    }
 
     var body: some View {
-        MarkdownBlocksView(blocks: MarkdownDocument(text).blocks, spacing: MarkdownType.blockSpacing, listDepth: 0)
+        MarkdownBlocksView(blocks: throttle.blocks, spacing: MarkdownType.blockSpacing, listDepth: 0)
             .frame(maxWidth: .infinity, alignment: .leading)
             .textSelection(.enabled)
             .tint(.accentText)
@@ -13,6 +24,9 @@ struct MarkdownView: View {
             .environment(\.openURL, OpenURLAction { url in
                 MarkdownDocument.isWeb(url) ? .systemAction : .discarded
             })
+            .onChange(of: text) { throttle.update(text: text, isStreaming: isStreaming) }
+            .onChange(of: isStreaming) { throttle.update(text: text, isStreaming: isStreaming) }
+            .onChange(of: throttle.reads) { onRead() }
     }
 }
 
