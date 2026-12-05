@@ -44,6 +44,8 @@ table alignment, and reads 2,861 characters in 3.6 ms.
   shown in the Markdown view; the plain text still has it. Footnotes are not
   drawn: `[^1]: note` shows as text, unless its body reads as a link
   definition, and then it is hidden and the reference shows as `^1`.
+- Two HTML blocks in a row show as one block, each line kept but not the
+  blank line between them: the parser hands them back as one run.
 - The parser's output on macOS 14 has not been checked on that system.
 
 ## Rejected
