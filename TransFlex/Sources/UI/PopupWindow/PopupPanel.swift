@@ -43,6 +43,10 @@ final class PopupPanel: NSPanel {
         self.hasShadow = true
         self.isReleasedWhenClosed = false
         self.backgroundColor = .clear
+        // The app stays in the background behind the popup. AppKit then shows
+        // tooltips only while the panel holds the keyboard: a pinned popup the
+        // user has clicked away from would name none of its icons.
+        self.allowsToolTipsWhenApplicationIsInactive = true
     }
 
     /// How often the keyboard was asked for. A locked or headless screen

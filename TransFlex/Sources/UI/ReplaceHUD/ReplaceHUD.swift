@@ -40,7 +40,7 @@ final class ReplaceHUD {
     /// Runs once when the Secret check banner goes away by any way other
     /// than Send anyway, so the selection it waits on is dropped.
     private var onSecretDismiss: (() -> Void)?
-    private lazy var panel: NSPanel = makePanel()
+    private(set) lazy var panel: NSPanel = makePanel()
 
     /// Runs `work` after a delay; the returned closure cancels it.
     typealias Scheduler = (TimeInterval, @escaping () -> Void) -> () -> Void
@@ -239,6 +239,9 @@ final class ReplaceHUD {
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
+        // The edited app stays in front and the capsule never holds the
+        // keyboard, so AppKit would show its tooltip only with this set.
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         model.onClose = { [weak self] in self?.hide() }
         panel.contentView = NSHostingView(rootView: ReplaceHUDView(model: model))
