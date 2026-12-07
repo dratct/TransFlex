@@ -112,7 +112,11 @@ Terms (Popup, Output-only popup, Draft…) are defined in [`CONTEXT.md`](../../C
   are identical in both modes. While pinned, the Pin button is filled in
   `accent-text` and a Close button (✕) follows it. While the Markdown view
   is on, the Markdown button is filled in `accent-text`; with no translation
-  on screen it is dimmed and looks off.
+  on screen it is dimmed and looks off. Each header icon is named in its
+  tooltip, with its shortcut when it has one ("Settings · ⌘,"); the popup
+  shows them while another app is in front too. Every tooltip in the app
+  appears 0.5 s after the pointer stops, not after macOS's 1.5 s; a delay
+  the user set with `defaults write` wins.
 
 ## Elevation & Depth
 
