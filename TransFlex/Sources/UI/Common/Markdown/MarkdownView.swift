@@ -52,11 +52,11 @@ private struct MarkdownBlockView: View {
     var body: some View {
         switch block.kind {
         case .heading(let level, let text):
-            Text(text)
+            Text(MarkdownInlineCode.styled(text, size: MarkdownType.headingSize(level: level), weight: MarkdownType.headingWeight))
                 .font(.system(size: MarkdownType.headingSize(level: level), weight: MarkdownType.headingWeight))
                 .accessibilityAddTraits(.isHeader)
         case .paragraph(let text):
-            Text(text)
+            Text(MarkdownInlineCode.styled(text, size: ReadingType.translationSize))
                 .font(ReadingType.translation)
                 .lineSpacing(ReadingType.translationLineSpacing)
         case .list(let ordered, let items):
@@ -118,6 +118,21 @@ private struct MarkdownListView: View {
     }
 }
 
+/// Inline code on its own fill, in a monospaced font a little smaller than
+/// the text around it (`size`, `weight`). Only attributes change, never a
+/// character, so a selection copies the code as written.
+enum MarkdownInlineCode {
+    static func styled(_ text: AttributedString, size: CGFloat, weight: Font.Weight = .regular) -> AttributedString {
+        var text = text
+        let font = Font.system(size: MarkdownType.inlineCodeSize(around: size), weight: weight, design: .monospaced)
+        for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {
+            text[run.range].font = font
+            text[run.range].backgroundColor = MarkdownType.inlineCodeFill
+        }
+        return text
+    }
+}
+
 /// Code as typed, in a box; a long line scrolls sideways instead of wrapping.
 private struct MarkdownCodeView: View {
     let language: String?
@@ -157,8 +172,7 @@ private struct MarkdownTableView: View {
             Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
                 GridRow {
                     ForEach(header.indices, id: \.self) { column in
-                        cell(header[column], column: column)
-                            .fontWeight(.semibold)
+                        cell(header[column], column: column, weight: .semibold)
                             .gridColumnAlignment(horizontal(alignments[column]))
                     }
                 }
@@ -182,10 +196,10 @@ private struct MarkdownTableView: View {
             .gridCellUnsizedAxes(.horizontal)
     }
 
-    private func cell(_ text: AttributedString, column: Int) -> some View {
+    private func cell(_ text: AttributedString, column: Int, weight: Font.Weight = .regular) -> some View {
         WrapWidth(maxWidth: MarkdownType.tableCellMaxWidth) {
-            Text(text)
-                .font(ReadingType.translation)
+            Text(MarkdownInlineCode.styled(text, size: ReadingType.translationSize, weight: weight))
+                .font(ReadingType.translation.weight(weight))
                 .multilineTextAlignment(textAlignment(alignments[column]))
         }
         .frame(maxWidth: MarkdownType.tableCellMaxWidth, alignment: Alignment(horizontal: horizontal(alignments[column]), vertical: .top))

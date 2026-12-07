@@ -59,6 +59,11 @@ enum MarkdownType {
     static let bulletRise: CGFloat = 4.5
     static let quoteBarWidth: CGFloat = 3
     static let quoteGap: CGFloat = 12
+    /// Behind inline code; a short span needs more tint than a block to register.
+    static let inlineCodeFill = Color.primary.opacity(0.10)
+    /// Inline code beside 17pt text is 15pt: a monospaced face looks larger
+    /// than the text face at the same size. Headings scale the same way.
+    static func inlineCodeSize(around size: CGFloat) -> CGFloat { size * 15 / 17 }
     static let code = Font.system(size: 15, design: .monospaced)
     static let codeLineSpacing: CGFloat = 4
     static let codeLabel = Font.system(size: 11)
