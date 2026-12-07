@@ -59,6 +59,21 @@ final class MarkdownInlineCodeTests: XCTestCase {
         XCTAssertTrue(runs(styled, false).allSatisfy { $0.foregroundColor == nil })
     }
 
+    func testCodeInBoldTextIsAsBoldAsTheText() throws {
+        let styled = MarkdownInlineCode.styled(try paragraph("**Bấm `⌘P` để ghim**"), size: 17)
+
+        let code = try XCTUnwrap(runs(styled, true).first)
+        XCTAssertEqual(code.font, .system(size: 15, weight: .bold, design: .monospaced))
+    }
+
+    /// Bold text in a semibold heading or header cell is drawn semibold.
+    func testCodeInBoldTextInAHeadingKeepsTheHeadingWeight() throws {
+        let styled = MarkdownInlineCode.styled(try paragraph("Lệnh **x `y`**"), size: 28, weight: .semibold)
+
+        let code = try XCTUnwrap(runs(styled, true).first)
+        XCTAssertEqual(code.font, .system(size: 28 * 15 / 17, weight: .semibold, design: .monospaced))
+    }
+
     func testTextWithoutCodeIsUnchanged() throws {
         let source = try paragraph("**Ghim** giữ popup mở, *kể cả* khi bấm ra ngoài.")
         XCTAssertEqual(MarkdownInlineCode.styled(source, size: 17), source)

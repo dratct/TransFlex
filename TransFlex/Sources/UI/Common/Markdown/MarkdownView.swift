@@ -119,15 +119,18 @@ private struct MarkdownListView: View {
 }
 
 /// Inline code on its own fill, in a monospaced font a little smaller than
-/// the text around it (`size`, `weight`), and in the normal text colour even
-/// in a quote, whose secondary grey falls under 4.5:1 on the fill. Only
-/// attributes change, never a character, so a selection copies the code as written.
+/// the text around it (`size`, `weight`; bold inside bold body text), and in the
+/// normal text colour even in a quote, whose secondary grey falls under 4.5:1
+/// on the fill. Only attributes change, never a character, so a selection
+/// copies the code as written.
 enum MarkdownInlineCode {
     static func styled(_ text: AttributedString, size: CGFloat, weight: Font.Weight = .regular) -> AttributedString {
         var text = text
-        let font = Font.system(size: MarkdownType.inlineCodeSize(around: size), weight: weight, design: .monospaced)
-        for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {
-            text[run.range].font = font
+        for run in text.runs {
+            guard let intent = run.inlinePresentationIntent, intent.contains(.code) else { continue }
+            // Bold text in a semibold heading or header cell is drawn semibold.
+            let runWeight = intent.contains(.stronglyEmphasized) && weight == .regular ? .bold : weight
+            text[run.range].font = .system(size: MarkdownType.inlineCodeSize(around: size), weight: runWeight, design: .monospaced)
             text[run.range].backgroundColor = MarkdownType.inlineCodeFill
             text[run.range].foregroundColor = .primary
         }
