@@ -119,8 +119,9 @@ private struct MarkdownListView: View {
 }
 
 /// Inline code on its own fill, in a monospaced font a little smaller than
-/// the text around it (`size`, `weight`). Only attributes change, never a
-/// character, so a selection copies the code as written.
+/// the text around it (`size`, `weight`), and in the normal text colour even
+/// in a quote, whose secondary grey falls under 4.5:1 on the fill. Only
+/// attributes change, never a character, so a selection copies the code as written.
 enum MarkdownInlineCode {
     static func styled(_ text: AttributedString, size: CGFloat, weight: Font.Weight = .regular) -> AttributedString {
         var text = text
@@ -128,6 +129,7 @@ enum MarkdownInlineCode {
         for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {
             text[run.range].font = font
             text[run.range].backgroundColor = MarkdownType.inlineCodeFill
+            text[run.range].foregroundColor = .primary
         }
         return text
     }
@@ -142,7 +144,6 @@ private struct MarkdownCodeView: View {
         let shape = RoundedRectangle(cornerRadius: MarkdownType.codeRadius)
         VStack(alignment: .leading, spacing: MarkdownType.codeLabelGap) {
             if let language, !language.isEmpty {
-                // In the code's own colour: a lighter grey falls under 4.5:1 on the fill.
                 Text(language)
                     .font(MarkdownType.codeLabel)
             }
@@ -152,6 +153,9 @@ private struct MarkdownCodeView: View {
                     .lineSpacing(MarkdownType.codeLineSpacing)
             }
         }
+        // The label and the code in the normal text colour, even in a quote:
+        // a lighter grey falls under 4.5:1 on the fill.
+        .foregroundStyle(.primary)
         .padding(.vertical, MarkdownType.codePadding.height)
         .padding(.horizontal, MarkdownType.codePadding.width)
         .frame(maxWidth: .infinity, alignment: .leading)

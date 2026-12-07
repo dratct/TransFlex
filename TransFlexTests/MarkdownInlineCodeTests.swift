@@ -24,7 +24,7 @@ final class MarkdownInlineCodeTests: XCTestCase {
 
         let code = runs(styled, true)
         XCTAssertEqual(code.map { String(styled[$0.range].characters) }, ["⌘P"])
-        XCTAssertEqual(code.first?.backgroundColor, MarkdownType.inlineCodeFill)
+        XCTAssertEqual(code.first?.backgroundColor, Color.primary.opacity(0.10))
         XCTAssertEqual(code.first?.font, .system(size: 15, weight: .regular, design: .monospaced))
         for prose in runs(styled, false) {
             XCTAssertNil(prose.backgroundColor, "prose: \(String(styled[prose.range].characters))")
@@ -37,7 +37,7 @@ final class MarkdownInlineCodeTests: XCTestCase {
 
         let code = try XCTUnwrap(runs(styled, true).first)
         XCTAssertEqual(code.font, .system(size: 28 * 15 / 17, weight: .semibold, design: .monospaced))
-        XCTAssertEqual(code.backgroundColor, MarkdownType.inlineCodeFill)
+        XCTAssertEqual(code.backgroundColor, Color.primary.opacity(0.10))
     }
 
     func testEveryCodeSpanIsStyledAndNoCharacterChanges() throws {
@@ -47,7 +47,16 @@ final class MarkdownInlineCodeTests: XCTestCase {
         XCTAssertEqual(String(styled.characters), "Chạy git push origin feat/x rồi ⌘P, không phải ⌘ P.")
         XCTAssertEqual(String(styled.characters), String(source.characters))
         XCTAssertEqual(runs(styled, true).count, 3)
-        XCTAssertTrue(runs(styled, true).allSatisfy { $0.backgroundColor == MarkdownType.inlineCodeFill })
+        XCTAssertTrue(runs(styled, true).allSatisfy { $0.backgroundColor == Color.primary.opacity(0.10) })
+    }
+
+    /// A quote's text is secondary grey, which on the fill falls under 4.5:1,
+    /// so code is drawn in the normal text colour wherever it sits.
+    func testCodeIsDrawnInTheNormalTextColour() throws {
+        let styled = MarkdownInlineCode.styled(try paragraph("Bấm `⌘P` để ghim."), size: 17)
+
+        XCTAssertEqual(runs(styled, true).first?.foregroundColor, .primary)
+        XCTAssertTrue(runs(styled, false).allSatisfy { $0.foregroundColor == nil })
     }
 
     func testTextWithoutCodeIsUnchanged() throws {
