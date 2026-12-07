@@ -52,11 +52,11 @@ private struct MarkdownBlockView: View {
     var body: some View {
         switch block.kind {
         case .heading(let level, let text):
-            Text(text)
+            Text(MarkdownInlineCode.styled(text, size: MarkdownType.headingSize(level: level), weight: MarkdownType.headingWeight))
                 .font(.system(size: MarkdownType.headingSize(level: level), weight: MarkdownType.headingWeight))
                 .accessibilityAddTraits(.isHeader)
         case .paragraph(let text):
-            Text(text)
+            Text(MarkdownInlineCode.styled(text, size: ReadingType.translationSize))
                 .font(ReadingType.translation)
                 .lineSpacing(ReadingType.translationLineSpacing)
         case .list(let ordered, let items):
@@ -118,6 +118,26 @@ private struct MarkdownListView: View {
     }
 }
 
+/// Inline code on its own fill, in a monospaced font a little smaller than
+/// the text around it (`size`, `weight`; bold inside bold body text), and in the
+/// normal text colour even in a quote, whose secondary grey falls under 4.5:1
+/// on the fill. Only attributes change, never a character, so a selection
+/// copies the code as written.
+enum MarkdownInlineCode {
+    static func styled(_ text: AttributedString, size: CGFloat, weight: Font.Weight = .regular) -> AttributedString {
+        var text = text
+        for run in text.runs {
+            guard let intent = run.inlinePresentationIntent, intent.contains(.code) else { continue }
+            // Bold text in a semibold heading or header cell is drawn semibold.
+            let runWeight = intent.contains(.stronglyEmphasized) && weight == .regular ? .bold : weight
+            text[run.range].font = .system(size: MarkdownType.inlineCodeSize(around: size), weight: runWeight, design: .monospaced)
+            text[run.range].backgroundColor = MarkdownType.inlineCodeFill
+            text[run.range].foregroundColor = .primary
+        }
+        return text
+    }
+}
+
 /// Code as typed, in a box; a long line scrolls sideways instead of wrapping.
 private struct MarkdownCodeView: View {
     let language: String?
@@ -129,7 +149,6 @@ private struct MarkdownCodeView: View {
             if let language, !language.isEmpty {
                 Text(language)
                     .font(MarkdownType.codeLabel)
-                    .foregroundStyle(.tertiary)
             }
             ScrollView(.horizontal) {
                 Text(text)
@@ -137,11 +156,13 @@ private struct MarkdownCodeView: View {
                     .lineSpacing(MarkdownType.codeLineSpacing)
             }
         }
+        // The label and the code in the normal text colour, even in a quote:
+        // a lighter grey falls under 4.5:1 on the fill.
+        .foregroundStyle(.primary)
         .padding(.vertical, MarkdownType.codePadding.height)
         .padding(.horizontal, MarkdownType.codePadding.width)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(Color(nsColor: .textBackgroundColor)))
-        .overlay(shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
+        .background(shape.fill(MarkdownType.codeFill))
     }
 }
 
@@ -157,8 +178,7 @@ private struct MarkdownTableView: View {
             Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
                 GridRow {
                     ForEach(header.indices, id: \.self) { column in
-                        cell(header[column], column: column)
-                            .fontWeight(.semibold)
+                        cell(header[column], column: column, weight: .semibold)
                             .gridColumnAlignment(horizontal(alignments[column]))
                     }
                 }
@@ -182,10 +202,10 @@ private struct MarkdownTableView: View {
             .gridCellUnsizedAxes(.horizontal)
     }
 
-    private func cell(_ text: AttributedString, column: Int) -> some View {
+    private func cell(_ text: AttributedString, column: Int, weight: Font.Weight = .regular) -> some View {
         WrapWidth(maxWidth: MarkdownType.tableCellMaxWidth) {
-            Text(text)
-                .font(ReadingType.translation)
+            Text(MarkdownInlineCode.styled(text, size: ReadingType.translationSize, weight: weight))
+                .font(ReadingType.translation.weight(weight))
                 .multilineTextAlignment(textAlignment(alignments[column]))
         }
         .frame(maxWidth: MarkdownType.tableCellMaxWidth, alignment: Alignment(horizontal: horizontal(alignments[column]), vertical: .top))
