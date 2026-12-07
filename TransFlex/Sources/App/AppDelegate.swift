@@ -16,6 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     override init() {
         super.init()
         Self.shared = self
+        // The popup header is icons named only in their tooltips, and macOS
+        // waits 1.5 s before showing one. AppKit reads this once, when the
+        // first tooltip is set up (the menu bar item's, at launch), so it is
+        // registered here, before any window. A value the user set wins.
+        UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 500])
     }
 
     private var statusBarController: StatusBarController?
