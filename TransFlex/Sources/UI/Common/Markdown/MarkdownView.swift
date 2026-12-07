@@ -142,9 +142,9 @@ private struct MarkdownCodeView: View {
         let shape = RoundedRectangle(cornerRadius: MarkdownType.codeRadius)
         VStack(alignment: .leading, spacing: MarkdownType.codeLabelGap) {
             if let language, !language.isEmpty {
+                // In the code's own colour: a lighter grey falls under 4.5:1 on the fill.
                 Text(language)
                     .font(MarkdownType.codeLabel)
-                    .foregroundStyle(.tertiary)
             }
             ScrollView(.horizontal) {
                 Text(text)
@@ -155,8 +155,7 @@ private struct MarkdownCodeView: View {
         .padding(.vertical, MarkdownType.codePadding.height)
         .padding(.horizontal, MarkdownType.codePadding.width)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(shape.fill(Color(nsColor: .textBackgroundColor)))
-        .overlay(shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
+        .background(shape.fill(MarkdownType.codeFill))
     }
 }
 

@@ -64,6 +64,9 @@ enum MarkdownType {
     /// Inline code beside 17pt text is 15pt: a monospaced face looks larger
     /// than the text face at the same size. Headings scale the same way.
     static func inlineCodeSize(around size: CGFloat) -> CGFloat { size * 15 / 17 }
+    /// A code block's box. The text colour at a low opacity, because `content`
+    /// is almost the popup's own colour in light and in dark.
+    static let codeFill = Color.primary.opacity(0.07)
     static let code = Font.system(size: 15, design: .monospaced)
     static let codeLineSpacing: CGFloat = 4
     static let codeLabel = Font.system(size: 11)

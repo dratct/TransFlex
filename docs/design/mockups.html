@@ -118,12 +118,13 @@ figcaption b { color: var(--label); font-weight: 600; }
 .md ul, .md ol { margin: 0 0 10px; padding-left: 18px; } .md li { margin: 0 0 4px; }
 .md ul.task { list-style: none; padding-left: 0; } .md ul.task li { display: flex; gap: 6px; } .md ul.task .box { color: var(--label-2); }
 .md code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; background: color-mix(in srgb, var(--label) 10%, transparent); }
+.md pre code { background: none; }
 .md h1 code, .md h2 code { font-size: .88em; font-weight: inherit; }
 .md blockquote { margin: 0 0 10px; padding-left: 11px; border-left: 3px solid var(--hair-2); color: var(--label-2); }
 .md table { border-collapse: collapse; margin: 0 0 10px; }
 .md th { font-weight: 600; } .md th, .md td { padding: 5px 9px; border-bottom: 1px solid var(--hair-2); } .md tr:last-child td { border-bottom: 0; }
-.md pre { margin: 0 0 10px; padding: 9px 11px; border-radius: var(--r1); background: var(--sheet); border: 1px solid var(--hair-2); overflow: hidden; }
-.md pre .label { display: block; margin-bottom: 5px; font: 10px var(--font); color: var(--label-3); }
+.md pre { margin: 0 0 10px; padding: 9px 11px; border-radius: var(--r1); background: color-mix(in srgb, var(--label) 7%, transparent); overflow: hidden; }
+.md pre .label { display: block; margin-bottom: 5px; font: 10px var(--font); color: var(--label); }
 .caret { display: inline-block; width: 1.5px; height: 1.15em; margin-left: 1px; background: var(--accent); vertical-align: text-bottom; border-radius: 1px; }
 .typing { display: inline-flex; gap: 4px; padding-top: 6px; } .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--label-3); opacity: .5; }
 .typing i:nth-child(2) { opacity: .75; } .typing i:nth-child(3) { opacity: 1; }
@@ -395,12 +396,13 @@ figcaption b { color: var(--label); font-weight: 600; }
     </figure>
 
     <figure>
-      <div class="popup" style="width:860px;height:470px">
+      <div class="popup" style="width:860px;height:560px">
         <div class="p-head"><span class="preset"><span class="tile"><svg class="i s"><use href="#translate"/></svg></span>Natural EN ↔ VI<span class="meta">gpt-6-luna</span><svg class="i s" style="color:var(--label-3)"><use href="#chev"/></svg></span><span class="sp"></span><span class="tool" aria-label="History" title="History · ⌘Y"><svg class="i"><use href="#clock"/></svg></span><span class="tool" aria-label="Settings"><svg class="i"><use href="#gear"/></svg></span><span class="tool" aria-label="Show plain text" title="Show plain text · ⌘M" style="color:var(--accent-text)"><svg class="i"><use href="#richtext-fill"/></svg></span><span class="tool" aria-label="Pin" title="Pin · ⌘P"><svg class="i"><use href="#pin-o"/></svg></span></div>
         <div class="sheet">
-          <div class="half"><div class="lang">Original</div><div class="text"># Release notes<br>**Pin** keeps the popup open while you work in another app.<br><br>- **Pin**: `⌘P`<br>- [x] Translate an area<br><br>&gt; Drag it where you like.<br><br>| Key | Does |<br>|:---|---:|<br>| ⌘P | Pin |<br>| ⌘M | **Markdown** |</div></div>
+          <div class="half"><div class="lang">Original</div><div class="text"># Release notes<br>**Pin** keeps the popup open while you work in another app.<br><br>- **Pin**: `⌘P`<br>- [x] Translate an area<br><br>&gt; Drag it where you like.<br><br>| Key | Does |<br>|:---|---:|<br>| `⌘P` | Pin |<br>| `⌘M` | **Markdown** |<br><br>```swift<br>let popup = Popup()<br>popup.pin()<br>```</div></div>
           <div class="half out"><div class="lang">Translation</div>
-            <div class="text md"><h1>Ghi chú phát hành</h1><p><b>Ghim</b> giữ popup mở khi bạn làm việc ở app khác.</p><ul><li><b>Ghim</b>: <code>⌘P</code></li></ul><ul class="task"><li><span class="box">☑</span>Dịch vùng màn hình</li></ul><blockquote>Kéo nó tới chỗ bạn muốn.</blockquote><table><tr><th style="text-align:left">Phím</th><th style="text-align:right">Việc</th></tr><tr><td>⌘P</td><td style="text-align:right">Ghim</td></tr><tr><td>⌘M</td><td style="text-align:right"><b>Markdown</b></td></tr></table></div></div>
+            <div class="text md"><h1>Ghi chú phát hành</h1><p><b>Ghim</b> giữ popup mở khi bạn làm việc ở app khác.</p><ul><li><b>Ghim</b>: <code>⌘P</code></li></ul><ul class="task"><li><span class="box">☑</span>Dịch vùng màn hình</li></ul><blockquote>Kéo nó tới chỗ bạn muốn.</blockquote><table><tr><th style="text-align:left">Phím</th><th style="text-align:right">Việc</th></tr><tr><td><code>⌘P</code></td><td style="text-align:right">Ghim</td></tr><tr><td><code>⌘M</code></td><td style="text-align:right"><b>Markdown</b></td></tr></table><pre><span class="label">swift</span><code>let popup = Popup()
+popup.pin()</code></pre></div></div>
         </div>
         <div class="p-foot"><span class="meta"><b>1.1 s</b>· 412 tokens · $0.0011</span><span class="sp"></span>
           <span class="btn ghost">Hide text<span class="kc"><i>⌘</i><i>I</i></span></span><span class="btn ghost">New<span class="kc"><i>⌘</i><i>N</i></span></span><span class="btn">Translate again<span class="kc"><i>⌘</i><i>↩</i></span></span><span class="btn primary">Copy &amp; Close<span class="kc"><i>⌘</i><i>C</i></span></span></div>
